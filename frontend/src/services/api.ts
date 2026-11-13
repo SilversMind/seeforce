@@ -12,11 +12,14 @@ description: |
   - Builds the share and view URLs of the read-only pages
 short_desc: The frontend's only HTTP surface onto the backend
 uses:
-- Edit API:
-  - "reads and writes projects"
-  - "reads and writes overlays, lexicon entries and tags"
-  - "fetches the rendered view for a level"
-  short_desc: "manages projects and edits, fetches views"
+- Project Lifecycle API:
+  - "lists, creates, renames and deletes the user's projects"
+  - "uploads the zipped bundle a project is created from"
+  short_desc: "manages the user's projects"
+  technology: REST
+- Map Rendering API: "fetches the rendered map for a level and the tag list it filters on"
+  technology: REST
+- Overlay Editing API: "writes the node and edge overlays a reader authors, and the lexicon entries they define"
   technology: REST
 - Auth API:
   - "reads the signed-in user"
