@@ -122,7 +122,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 146
+                "loc": 147
               },
               {
                 "id": "seeforce-backend-delta-presenter",
@@ -170,7 +170,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 86
+                "loc": 87
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -282,7 +282,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 68
+                "loc": 58
               },
               {
                 "id": "seeforce-backend-cli-token-exchange",
@@ -310,7 +310,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 50
+                "loc": 40
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -370,7 +370,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 186
+                "loc": 176
               },
               {
                 "id": "seeforce-backend-github-app-setup-endpoint",
@@ -398,7 +398,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 75
+                "loc": 65
               },
               {
                 "id": "seeforce-backend-github-import",
@@ -434,43 +434,83 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 223
+                "loc": 213
               },
               {
-                "id": "seeforce-backend-edit-api",
-                "name": "Edit API",
-                "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Creates a project from an uploaded zip of a .seeforce folder\n- Serves the rendered graph for a given C4 level\n- Serves the stored feature catalogue on the project payload",
-                "short_desc": "Saves user edits and serves projects, graph views and features",
-                "technology": "",
-                "source_file": "backend/apps/graph/views/graph.py",
+                "id": "seeforce-backend-overlay-editing-api",
+                "name": "Overlay Editing API",
+                "description": "- Saves the node descriptions and edge labels a reader rewrites\n- Saves the per-project lexicon those descriptions draw their terms from\n- Keeps that authored reading apart from the model a scan replaces wholesale",
+                "short_desc": "Node and edge overlays, and the per-project lexicon",
+                "technology": "Python / Django REST Framework",
+                "source_file": "backend/apps/graph/views/overlays.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
-                    "id": "rel-seeforce-backend-edit-api-seeforce-database-database",
+                    "id": "rel-seeforce-backend-overlay-editing-api-seeforce-database-database",
                     "destinationId": "seeforce-database-database",
-                    "description": "reads and writes ProjectMap, NodeOverlay, EdgeOverlay, and LexiconEntry rows",
-                    "short_desc": "",
-                    "technology": "",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "id": "rel-seeforce-backend-edit-api-seeforce-backend-bundle-ingest",
-                    "destinationId": "seeforce-backend-bundle-ingest",
-                    "description": "hands it the uploaded zip to decode and turn into a ProjectMap",
-                    "short_desc": "",
-                    "technology": "",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "id": "rel-seeforce-backend-edit-api-seeforce-backend-graph-transformer",
-                    "destinationId": "seeforce-backend-graph-transformer",
-                    "description": "converts the requested project's workspace.json into ReactFlow nodes/edges for the view endpoint",
+                    "description": "reads and writes the NodeOverlay, EdgeOverlay and LexiconEntry rows a reader authors",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 204
+                "loc": 118
+              },
+              {
+                "id": "seeforce-backend-project-lifecycle-api",
+                "name": "Project Lifecycle API",
+                "description": "- Owns a project as an object: lists the ones a user has, renames one, deletes one\n- Creates one from an uploaded zip of a .seeforce folder\n- Holds no opinion on the snapshot's contents, which arrive whole and are replaced whole\n- Serves the stored catalogue with the review commit collapsed to a boolean, so the SHA stays here\n- Carries no drift verdict on that catalogue, since none is stored and a stale one would mislead",
+                "short_desc": "Lists, creates, renames and deletes projects",
+                "technology": "Python / Django REST Framework",
+                "source_file": "backend/apps/graph/views/projects.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-project-lifecycle-api-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "reads and writes the ProjectMap rows a user owns",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-project-lifecycle-api-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the uploaded zip to decode and turn into a ProjectMap",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 98
+              },
+              {
+                "id": "seeforce-backend-map-rendering-api",
+                "name": "Map Rendering API",
+                "description": "- Serves the nodes and edges the canvas draws for one C4 level\n- Applies the overlays a reader authored over the derived model\n- Serves the tag list that view filters on\n- Reads both the model and the overlay, writes neither",
+                "short_desc": "Serves the rendered map for a level, and its tag list",
+                "technology": "Python / Django REST Framework",
+                "source_file": "backend/apps/graph/views/rendering.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-map-rendering-api-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "reads the ProjectMap snapshot and the overlays applied to it",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-map-rendering-api-seeforce-backend-graph-transformer",
+                    "destinationId": "seeforce-backend-graph-transformer",
+                    "description": "converts the requested project's workspace.json into the ReactFlow nodes and edges the canvas draws",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 67
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -498,10 +538,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 165
+                "loc": 155
               }
             ],
-            "loc": 2430
+            "loc": 2453
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -645,8 +685,8 @@
                 "tags": "Element,Component",
                 "relationships": [
                   {
-                    "id": "rel-seeforce-seeforce-cli-mcp-install-command-seeforce-backend-edit-api",
-                    "destinationId": "seeforce-backend-edit-api",
+                    "id": "rel-seeforce-seeforce-cli-mcp-install-command-seeforce-backend-project-lifecycle-api",
+                    "destinationId": "seeforce-backend-project-lifecycle-api",
                     "description": "- fetches the project id\n- validates the auth token",
                     "short_desc": "fetches project id, validates token",
                     "technology": "REST",
@@ -721,9 +761,9 @@
                 "tags": "Element,Component",
                 "relationships": [
                   {
-                    "id": "rel-seeforce-mcp-server-workspace-api-client-seeforce-backend-edit-api",
-                    "destinationId": "seeforce-backend-edit-api",
-                    "description": "fetches workspace architecture data",
+                    "id": "rel-seeforce-mcp-server-workspace-api-client-seeforce-backend-project-lifecycle-api",
+                    "destinationId": "seeforce-backend-project-lifecycle-api",
+                    "description": "fetches the project's stored workspace snapshot",
                     "short_desc": "",
                     "technology": "REST",
                     "tags": "Relationship"
@@ -1132,10 +1172,26 @@
                 "tags": "Element,Component",
                 "relationships": [
                   {
-                    "id": "rel-seeforce-frontend-api-client-seeforce-backend-edit-api",
-                    "destinationId": "seeforce-backend-edit-api",
-                    "description": "- reads and writes projects\n- reads and writes overlays, lexicon entries and tags\n- fetches the rendered view for a level",
-                    "short_desc": "manages projects and edits, fetches views",
+                    "id": "rel-seeforce-frontend-api-client-seeforce-backend-project-lifecycle-api",
+                    "destinationId": "seeforce-backend-project-lifecycle-api",
+                    "description": "- lists, creates, renames and deletes the user's projects\n- uploads the zipped bundle a project is created from",
+                    "short_desc": "manages the user's projects",
+                    "technology": "REST",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-api-client-seeforce-backend-map-rendering-api",
+                    "destinationId": "seeforce-backend-map-rendering-api",
+                    "description": "fetches the rendered map for a level and the tag list it filters on",
+                    "short_desc": "",
+                    "technology": "REST",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-api-client-seeforce-backend-overlay-editing-api",
+                    "destinationId": "seeforce-backend-overlay-editing-api",
+                    "description": "writes the node and edge overlays a reader authors, and the lexicon entries they define",
+                    "short_desc": "",
                     "technology": "REST",
                     "tags": "Relationship"
                   },
@@ -1172,10 +1228,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 382
+                "loc": 385
               }
             ],
-            "loc": 4214
+            "loc": 4217
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1275,7 +1331,7 @@
             "loc": 1860
           }
         ],
-        "loc": 10198
+        "loc": 10224
       },
       {
         "id": "github",
