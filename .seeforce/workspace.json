@@ -58,10 +58,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 138
+                "loc": 145
               }
             ],
-            "loc": 389
+            "loc": 396
           },
           {
             "id": "seeforce-backend",
@@ -290,7 +290,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 47
+                "loc": 50
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -470,10 +470,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 158
+                "loc": 165
               }
             ],
-            "loc": 2252
+            "loc": 2262
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -678,7 +678,7 @@
                 "description": "- Fetches the project's workspace.json from the Backend\n- Picks the project from the configured UUID, else the most recently updated one",
                 "short_desc": "Fetches the current project's workspace.json from the Backend",
                 "technology": "Python / httpx",
-                "source_file": "cli/seeforce_cli/mcp_client.py",
+                "source_file": "cli/seeforce_cli/backend_client.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -839,7 +839,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 518
+                "loc": 521
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -1086,10 +1086,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 342
+                "loc": 365
               }
             ],
-            "loc": 3934
+            "loc": 3960
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1200,7 +1200,7 @@
             "loc": 1875
           }
         ],
-        "loc": 9686
+        "loc": 9729
       },
       {
         "id": "github",
