@@ -89,8 +89,8 @@
               {
                 "id": "rel-seeforce-backend-seeforce-annotation-parser",
                 "destinationId": "seeforce-annotation-parser",
-                "description": "builds workspace.json on manage.py scan",
-                "short_desc": "",
+                "description": "- compares two commits' workspaces for the delta view\n- merges the labels of parallel edges for the graph view",
+                "short_desc": "compares workspaces, merges edge labels",
                 "technology": "",
                 "tags": "Relationship"
               }
@@ -243,41 +243,6 @@
                 ]
               },
               {
-                "id": "seeforce-backend-local-scan-command",
-                "name": "Local Scan Command",
-                "description": "- Runs `manage.py scan` on one or more local repo paths\n- Creates or updates the scanned project's ProjectMap",
-                "short_desc": "Scans local repo paths and upserts the resulting ProjectMap",
-                "technology": "",
-                "source_file": "backend/apps/graph/management/commands/scan.py",
-                "tags": "Element,Component",
-                "relationships": [
-                  {
-                    "id": "rel-seeforce-backend-local-scan-command-seeforce-annotation-parser-annotation-scanner",
-                    "destinationId": "seeforce-annotation-parser-annotation-scanner",
-                    "description": "- parses annotation blocks from the target repo path(s)\n- counts the lines of code of each source file",
-                    "short_desc": "parses annotations, counts lines",
-                    "technology": "",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "id": "rel-seeforce-backend-local-scan-command-seeforce-annotation-parser-workspace-builder",
-                    "destinationId": "seeforce-annotation-parser-workspace-builder",
-                    "description": "- resolves relationships\n- assembles the parsed elements into workspace.json",
-                    "short_desc": "resolves and assembles workspace.json",
-                    "technology": "",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "id": "rel-seeforce-backend-local-scan-command-seeforce-database-database",
-                    "destinationId": "seeforce-database-database",
-                    "description": "creates or updates the ProjectMap row for the scanned project",
-                    "short_desc": "",
-                    "technology": "",
-                    "tags": "Relationship"
-                  }
-                ]
-              },
-              {
                 "id": "seeforce-backend-auth-api",
                 "name": "Auth API",
                 "description": "- Serves the auth endpoints:\n  - /api/auth/me/ session check\n  - /api/auth/logout/\n- Reports whether the user has a GitHub App installation\n- Returns the GitHub App install/configure URL",
@@ -286,14 +251,6 @@
                 "source_file": "backend/apps/graph/views/auth.py",
                 "tags": "Element,Component",
                 "relationships": [
-                  {
-                    "id": "rel-seeforce-backend-auth-api-github",
-                    "destinationId": "github",
-                    "description": "- logs users in with OAuth 2.0\n- resolves their GitHub identity",
-                    "short_desc": "logs users in with OAuth",
-                    "technology": "HTTPS",
-                    "tags": "Relationship"
-                  },
                   {
                     "id": "rel-seeforce-backend-auth-api-seeforce-database-database",
                     "destinationId": "seeforce-database-database",
@@ -437,7 +394,7 @@
                   {
                     "id": "rel-seeforce-backend-github-import-seeforce-backend-github-app-token-manager",
                     "destinationId": "seeforce-backend-github-app-token-manager",
-                    "description": "Requests the installation token before each Contents API call",
+                    "description": "requests the installation token before each Contents API call",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -827,6 +784,14 @@
                     "tags": "Relationship"
                   },
                   {
+                    "id": "rel-seeforce-mcp-server-tool-handlers-seeforce-mcp-server-ownership-inference",
+                    "destinationId": "seeforce-mcp-server-ownership-inference",
+                    "description": "finds the component that owns each file asked about",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
                     "id": "rel-seeforce-mcp-server-tool-handlers-seeforce-annotation-parser-delta-reporter",
                     "destinationId": "seeforce-annotation-parser-delta-reporter",
                     "description": "flattens a workspace into the relationships its annotations declare",
@@ -848,7 +813,7 @@
                   {
                     "id": "rel-seeforce-mcp-server-static-facts-query-handler-seeforce-mcp-server-workspace-api-client",
                     "destinationId": "seeforce-mcp-server-workspace-api-client",
-                    "description": "loads the workspace to resolve candidate edges to known components",
+                    "description": "fetches the workspace to resolve candidate edges to known components",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -953,6 +918,14 @@
                     "id": "rel-seeforce-frontend-architecture-visualizer-seeforce-frontend-step-list",
                     "destinationId": "seeforce-frontend-step-list",
                     "description": "hands it the selected feature's steps, in order",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-architecture-visualizer-seeforce-frontend-lexicon",
+                    "destinationId": "seeforce-frontend-lexicon",
+                    "description": "mounts the glossary context the nodes, edges and sidebar read",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -1095,21 +1068,12 @@
               {
                 "id": "seeforce-frontend-lexicon",
                 "name": "Lexicon",
-                "description": "- Shares the project's loaded glossary through React context\n- Highlights glossary terms in node descriptions and edge labels\n- Shows a term's definition in a bottom panel on click",
-                "short_desc": "Per-project glossary — highlights and defines terms in the graph",
+                "description": "- Shares the project's glossary with every node, edge and sidebar of the graph\n- Carries which term is open, so another component can show its definition",
+                "short_desc": "Shares the project's glossary and the open term across the graph",
                 "technology": "",
                 "source_file": "frontend/src/contexts/LexiconContext.ts",
                 "tags": "Element,Component",
-                "relationships": [
-                  {
-                    "id": "rel-seeforce-frontend-lexicon-seeforce-frontend-architecture-visualizer",
-                    "destinationId": "seeforce-frontend-architecture-visualizer",
-                    "description": "injects lexicon context into the ReactFlow node tree",
-                    "short_desc": "",
-                    "technology": "",
-                    "tags": "Relationship"
-                  }
-                ]
+                "relationships": []
               },
               {
                 "id": "seeforce-frontend-project-workspace",
@@ -1272,7 +1236,7 @@
           {
             "id": "seeforce-annotation-parser",
             "name": "Annotation Parser",
-            "description": "- Parses @c1/@c2/@c3/@lexicon annotations from a repo's source files\n- Assembles them into workspace.json\n- Compares workspace snapshots and checks the feature catalogue\n- Extracts static import facts and entry points from source files\n- Ships as the standalone seeforce-c4parser package",
+            "description": "- Parses @c1/@c2/@c3/@lexicon annotations from a repo's source files\n- Assembles them into workspace.json\n- Compares workspace snapshots and checks the feature catalogue\n- Extracts static import facts from source files\n- Ships as the standalone seeforce-c4parser package",
             "short_desc": "Parses C4 annotations from source files into workspace.json",
             "technology": "Python",
             "source_file": "packages/c4parser/c4parser/__init__.py",
