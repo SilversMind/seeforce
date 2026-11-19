@@ -29,7 +29,8 @@ description: |
   - Serves the guides behind annotate_codebase and catalogue_features
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
-    - Workspace API Client: "loads the project's workspace"
+    - Workspace API Client: "fetches the project's workspace.json"
+    - Ownership Inference: "finds the component that owns each file asked about"
 """
 
 """
@@ -287,7 +288,7 @@ description: |
   - Hands the candidate edges to the assistant as a signal to confirm, never as truth
 short_desc: Answers get_static_facts_for_files with candidate edges
 uses:
-- Workspace API Client: "loads the workspace to resolve candidate edges to known components"
+- Workspace API Client: "fetches the workspace to resolve candidate edges to known components"
 - Static Facts Extractor: "sends the file paths the assistant asked about, reads back their imports"
 - Ownership Inference: "resolves each candidate edge endpoint's owning component"
 """

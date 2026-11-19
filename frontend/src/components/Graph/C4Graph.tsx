@@ -19,6 +19,7 @@ uses:
   - "mounts the comparison's change list"
   - "selects the node an item names"
   short_desc: "mounts the change list, selects nodes"
+- Lexicon: "mounts the glossary context the nodes, edges and sidebar read"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nodeFocusKey } from "../../lib/featureFocus";
