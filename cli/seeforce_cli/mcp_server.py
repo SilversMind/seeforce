@@ -32,6 +32,7 @@ description: |
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
     - Workspace API Client: "loads the project's workspace"
+    - Ownership Inference: "finds the component that owns each file asked about"
     - Delta Reporter: "flattens a workspace into the relationships its annotations declare"
       short_desc: "reads the declared relations"
 """
@@ -294,7 +295,7 @@ description: |
   - Hands the candidate edges to the assistant as a signal to confirm, never as truth
 short_desc: Answers get_static_facts_for_files with candidate edges
 uses:
-- Workspace API Client: "loads the workspace to resolve candidate edges to known components"
+- Workspace API Client: "fetches the workspace to resolve candidate edges to known components"
 - Static Facts Extractor: "sends the file paths the assistant asked about, reads back their imports"
   short_desc: "reads a file's imports"
 - Ownership Inference: "resolves each candidate edge endpoint's owning component"

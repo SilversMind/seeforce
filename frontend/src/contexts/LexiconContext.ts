@@ -3,12 +3,9 @@
 name: Lexicon
 container: Frontend
 description: |
-  - Shares the project's loaded glossary through React context
-  - Highlights glossary terms in node descriptions and edge labels
-  - Shows a term's definition in a bottom panel on click
-short_desc: Per-project glossary — highlights and defines terms in the graph
-uses:
-- Architecture Visualizer: "injects lexicon context into the ReactFlow node tree"
+  - Shares the project's glossary with every node, edge and sidebar of the graph
+  - Carries which term is open, so another component can show its definition
+short_desc: Shares the project's glossary and the open term across the graph
 */
 
 import { createContext, useContext } from "react";

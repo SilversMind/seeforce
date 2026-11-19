@@ -20,6 +20,7 @@ uses:
   - "selects the node an item names"
   short_desc: "mounts the change list, selects nodes"
 - Step List: "hands it the selected feature's steps, in order"
+- Lexicon: "mounts the glossary context the nodes, edges and sidebar read"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeOrdinalKey, nodeFocusKey, type StepOrdinals } from "../../lib/featureFocus";
