@@ -1003,7 +1003,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 352
+                "loc": 360
               },
               {
                 "id": "seeforce-annotation-parser-entry-point-discovery",
@@ -1059,10 +1059,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1828
+            "loc": 1836
           }
         ],
-        "loc": 9574
+        "loc": 9582
       },
       {
         "id": "github",
