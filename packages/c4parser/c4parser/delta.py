@@ -8,6 +8,7 @@ description: |
   - Reads each element's description and each edge's actions from them
   - Pairs elements by kind and source file, so a rename reads as a rename
   - Pairs the leftovers by kind and name, so a moved file reads as a move
+  - Pairs an edge whose target moved inside the old target, so a requalification reads as one change
   - Renders the delta as markdown, one row per changed capability or action
   - Reports catalogue features that lost an element
 short_desc: Compares two workspace snapshots into an architecture delta
@@ -218,6 +219,49 @@ def _edges(elements: list[Element], canon: dict[str, str]) -> dict[tuple[str, st
     return out
 
 
+def _edge_fields(before: Edge, after: Edge) -> list[FieldChange]:
+    return [
+        FieldChange(name, getattr(before, name), getattr(after, name))
+        for name in ("description", "short_desc", "technology")
+        if getattr(before, name) != getattr(after, name)
+    ]
+
+
+def _nested(inner: str, outer: str, parent_of: dict[str, str]) -> bool:
+    return bool(inner) and parent_of.get(inner) == outer
+
+
+def _pair_retargets(
+    added: list[Edge], removed: list[Edge], parent_of: dict[str, str]
+) -> tuple[list[EdgeChange], list[Edge], list[Edge]]:
+    """Pair a removed and an added edge sharing a source when one target is nested in the other, so a requalified target reads as one change."""
+    def candidates(edge: Edge, others: list[Edge]) -> list[Edge]:
+        return [
+            o for o in others
+            if o.source_path == edge.source_path
+            and (_nested(o.dest_path, edge.dest_path, parent_of) or _nested(edge.dest_path, o.dest_path, parent_of))
+        ]
+
+    changes: list[EdgeChange] = []
+    paired_added: set[int] = set()
+    paired_removed: set[int] = set()
+    for i, gone in enumerate(removed):
+        matches = candidates(gone, added)
+        # NOTE: both sides must be unambiguous, or one removed edge would claim an arbitrary one of several new targets.
+        if len(matches) != 1 or len(candidates(matches[0], removed)) != 1:
+            continue
+        new = matches[0]
+        paired_added.add(added.index(new))
+        paired_removed.add(i)
+        fields = [FieldChange("dest", gone.dest_path, new.dest_path), *_edge_fields(gone, new)]
+        changes.append(EdgeChange(new.source_path, new.dest_path, fields))
+    return (
+        changes,
+        [e for i, e in enumerate(added) if i not in paired_added],
+        [e for i, e in enumerate(removed) if i not in paired_removed],
+    )
+
+
 def diff(base_ws: dict, head_ws: dict) -> Delta:
     """Compare two workspaces into a Delta of elements and relations."""
     base = flatten(base_ws)
@@ -241,13 +285,12 @@ def diff(base_ws: dict, head_ws: dict) -> Delta:
         base_edge = base_edges.get(key)
         if base_edge is None:
             continue
-        fields = [
-            FieldChange(name, getattr(base_edge, name), getattr(head_edge, name))
-            for name in ("description", "short_desc", "technology")
-            if getattr(base_edge, name) != getattr(head_edge, name)
-        ]
-        if fields:
+        if fields := _edge_fields(base_edge, head_edge):
             edges_changed.append(EdgeChange(key[0], key[1], fields))
+
+    parent_of = {e.path: e.parent for e in (*base, *head)}
+    retargets, edges_added, edges_removed = _pair_retargets(edges_added, edges_removed, parent_of)
+    edges_changed += retargets
 
     return Delta(
         added=added,
