@@ -106,7 +106,8 @@ class LexiconEntry(models.Model):
 
 
 class GitHubAppInstallation(models.Model):
-    installation_id = models.CharField(max_length=32, unique=True, db_index=True)
+    # NOTE: one row per (user, installation), since an org install is reachable by every member.
+    installation_id = models.CharField(max_length=32, db_index=True)
     account_login = models.CharField(max_length=255, blank=True, default="")
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -114,6 +115,13 @@ class GitHubAppInstallation(models.Model):
         related_name="github_app_installations",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "installation_id"], name="unique_user_installation"
+            )
+        ]
 
     def __str__(self) -> str:
         return f"installation:{self.installation_id} ({self.user})"

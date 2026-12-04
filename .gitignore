@@ -30,3 +30,8 @@ backend/workspace.json
 specs/
 .specify/
 .claude/skills/speckit-*/
+
+# Neon CLI writes the linked branch's connection string here.
+.env
+.env.local
+.neon

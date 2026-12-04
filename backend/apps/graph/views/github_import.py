@@ -97,6 +97,12 @@ def _fetch_workspace_json(token: str | None, repo: str, branch: str) -> dict:
     if resp.status_code == 401:
         raise ValueError("GitHub App installation token expired or invalid. Reinstall the GitHub App.")
     if resp.status_code == 403:
+        # NOTE: an exhausted anonymous quota is also a 403, and blaming permissions sends people hunting in GitHub.
+        if resp.headers.get("x-ratelimit-remaining") == "0":
+            raise ValueError(
+                "GitHub's rate limit for this server is exhausted. Log out and back in to "
+                "reconnect your GitHub App installation, which raises the limit, then retry."
+            )
         raise ValueError(
             f"Access denied to {repo}. Make sure this repo is included in your GitHub App installation."
         )

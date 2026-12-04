@@ -46,6 +46,15 @@ def _mock_github_403():
     mock = MagicMock()
     mock.ok = False
     mock.status_code = 403
+    mock.headers = {"x-ratelimit-remaining": "4999"}
+    return mock
+
+
+def _mock_github_403_rate_limited():
+    mock = MagicMock()
+    mock.ok = False
+    mock.status_code = 403
+    mock.headers = {"x-ratelimit-remaining": "0"}
     return mock
 
 
@@ -152,6 +161,15 @@ class ImportFromGitHubTest(TestCase):
         resp = self._post({"repo": "owner/private-repo"})
         self.assertEqual(resp.status_code, 400)
         self.assertIn("GitHub App installation", resp.json()["error"])
+
+    @patch("apps.graph.views.github_import.http_requests.get")
+    def test_exhausted_rate_limit_does_not_blame_permissions(self, mock_get):
+        self._make_token()
+        mock_get.return_value = _mock_github_403_rate_limited()
+        resp = self._post({"repo": "owner/public-repo"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("rate limit", resp.json()["error"])
+        self.assertNotIn("Access denied", resp.json()["error"])
 
     @patch("apps.graph.views.github_import.http_requests.get")
     def test_expired_token_returns_clear_error(self, mock_get):
