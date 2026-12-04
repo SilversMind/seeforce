@@ -471,21 +471,17 @@ def _ws_edge(dest_id, *, nested=False, description="writes rows"):
     }])
 
 
-def test_an_edge_retargeted_into_the_old_target_is_one_changed_edge():
+def test_an_edge_retargeted_into_the_old_target_reports_nothing():
+    """Same relation, more precise target: no row and no badge for its source."""
     delta = diff(_ws_edge("db"), _ws_edge("db-comp", nested=True))
     assert delta.edges_added == [] and delta.edges_removed == []
-    assert [(c.source_path, c.dest_path) for c in delta.edges_changed] == [
-        ("API (Backend)", "Database (Database)")
-    ]
-    assert [(f.field, f.before, f.after) for f in delta.edges_changed[0].fields] == [
-        ("dest", "Database (Sys)", "Database (Database)")
-    ]
+    assert delta.edges_changed == []
 
 
-def test_a_target_de_qualified_up_to_its_container_pairs_too():
+def test_a_target_de_qualified_up_to_its_container_reports_nothing():
     delta = diff(_ws_edge("db-comp", nested=True), _ws_edge("db"))
     assert delta.edges_added == [] and delta.edges_removed == []
-    assert [f.after for f in delta.edges_changed[0].fields] == ["Database (Sys)"]
+    assert delta.edges_changed == []
 
 
 def test_a_target_outside_the_old_one_stays_a_removal_plus_an_addition():
@@ -521,3 +517,16 @@ def test_an_unknown_destination_has_no_parent_and_does_not_pair():
     delta = diff(_ws_edge("db"), _ws_edge("nowhere"))
     assert [e.dest_path for e in delta.edges_added] == ["nowhere"]
     assert len(delta.edges_removed) == 1
+
+
+def test_markdown_leaves_a_retarget_out_of_the_relationships():
+    md = render_markdown(diff(_ws_edge("db"), _ws_edge("db-comp", nested=True)))
+    # The one addition is the nested component itself; the relationship says nothing.
+    assert "1 added, 0 removed, 0 changed" in md
+    assert "### Relationships" not in md
+
+
+def test_a_retarget_that_also_rewrites_the_description_reports_both():
+    delta = diff(_ws_edge("db"), _ws_edge("db-comp", nested=True, description="upserts rows"))
+    fields = [f.field for f in delta.edges_changed[0].fields]
+    assert fields == ["dest", "description"]
