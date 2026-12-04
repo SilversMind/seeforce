@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('graph', '0010_projectmap_last_synced_at'),
+        ('graph', '0011_installation_unique_per_user'),
     ]
 
     operations = [
