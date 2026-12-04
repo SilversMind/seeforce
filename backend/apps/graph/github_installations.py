@@ -2,12 +2,16 @@
 @c3:component
 name: GitHub App Installation Discovery
 container: Backend
-description: Asks GitHub which App installations the just-logged-in user can reach and records them, so access survives a lost database and covers organisation installs. Runs on every GitHub login with the user-to-server token allauth holds in memory during the flow, and never persists that token. GitHub only lists installations the caller may access, so the listing is itself the authorisation proof and no ownership check is needed.
+description: |
+  - Records every App installation the just-logged-in user can reach, so access survives a lost database
+  - Runs on each GitHub login with the user-to-server token allauth holds in memory, persisting no token
+  - Needs no ownership check: GitHub lists only installations the caller may access, which is the proof
+  - Covers organisation installs, which the setup redirect's ownership check rejects
 short_desc: Records the user's reachable GitHub App installations at login
 uses:
-  - GitHub: "Lists the App installations the logged-in user can access via GET /user/installations, authenticated with their user-to-server OAuth token"
+  - GitHub: "Lists the installations the user can access via GET /user/installations"
     technology: HTTPS
-  - Database/Database: "upserts one GitHubAppInstallation row per installation the user can access"
+  - Database: "upserts one GitHubAppInstallation row per installation the user can access"
 """
 
 import logging
