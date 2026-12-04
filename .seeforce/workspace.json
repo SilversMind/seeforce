@@ -49,7 +49,7 @@
             "tags": "Element,Container",
             "relationships": [],
             "components": [],
-            "loc": 232
+            "loc": 251
           },
           {
             "id": "seeforce-backend",
@@ -112,7 +112,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 359
+                "loc": 346
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -132,7 +132,35 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 130
+                "loc": 117
+              },
+              {
+                "id": "seeforce-backend-github-app-installation-discovery",
+                "name": "GitHub App Installation Discovery",
+                "description": "- Records every App installation the just-logged-in user can reach, so access survives a lost database\n- Runs on each GitHub login with the user-to-server token allauth holds in memory, persisting no token\n- Needs no ownership check: GitHub lists only installations the caller may access, which is the proof\n- Covers organisation installs, which the setup redirect's ownership check rejects",
+                "short_desc": "Records the user's reachable GitHub App installations at login",
+                "technology": "",
+                "source_file": "backend/apps/graph/github_installations.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-github-app-installation-discovery-github",
+                    "destinationId": "github",
+                    "description": "Lists the installations the user can access via GET /user/installations",
+                    "short_desc": "",
+                    "technology": "HTTPS",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-github-app-installation-discovery-seeforce-database",
+                    "destinationId": "seeforce-database",
+                    "description": "upserts one GitHubAppInstallation row per installation the user can access",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 102
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -152,7 +180,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 407
+                "loc": 394
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -340,7 +368,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 263
+                "loc": 269
               },
               {
                 "id": "seeforce-backend-edit-api",
@@ -371,7 +399,7 @@
                 "loc": 219
               }
             ],
-            "loc": 2258
+            "loc": 2340
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1034,7 +1062,7 @@
             "loc": 1784
           }
         ],
-        "loc": 9429
+        "loc": 9530
       },
       {
         "id": "github",
