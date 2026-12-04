@@ -454,3 +454,70 @@ def test_flatten_records_the_parent_path():
     }])
     got = {(e.path, e.parent) for e in flatten(ws)}
     assert got == {("Sys", ""), ("Backend (Sys)", "Sys"), ("API (Backend)", "Backend (Sys)")}
+
+
+def _ws_edge(dest_id, *, nested=False, description="writes rows"):
+    """One Backend component pointing at either the Database container or its inner component."""
+    db_components = [{"id": "db-comp", "name": "Database"}] if nested else []
+    return _ws(softwareSystems=[{
+        "id": "sys", "name": "Sys",
+        "containers": [
+            {"id": "cont", "name": "Backend", "components": [
+                {"id": "comp", "name": "API", "source_file": "api.py",
+                 "relationships": [{"destinationId": dest_id, "description": description}]},
+            ]},
+            {"id": "db", "name": "Database", "components": db_components},
+        ],
+    }])
+
+
+def test_an_edge_retargeted_into_the_old_target_is_one_changed_edge():
+    delta = diff(_ws_edge("db"), _ws_edge("db-comp", nested=True))
+    assert delta.edges_added == [] and delta.edges_removed == []
+    assert [(c.source_path, c.dest_path) for c in delta.edges_changed] == [
+        ("API (Backend)", "Database (Database)")
+    ]
+    assert [(f.field, f.before, f.after) for f in delta.edges_changed[0].fields] == [
+        ("dest", "Database (Sys)", "Database (Database)")
+    ]
+
+
+def test_a_target_de_qualified_up_to_its_container_pairs_too():
+    delta = diff(_ws_edge("db-comp", nested=True), _ws_edge("db"))
+    assert delta.edges_added == [] and delta.edges_removed == []
+    assert [f.after for f in delta.edges_changed[0].fields] == ["Database (Sys)"]
+
+
+def test_a_target_outside_the_old_one_stays_a_removal_plus_an_addition():
+    delta = diff(_ws_edge("db"), _ws_edge("cont"))
+    assert len(delta.edges_added) == 1
+    assert len(delta.edges_removed) == 1
+    assert delta.edges_changed == []
+
+
+def test_an_ambiguous_retarget_is_not_paired():
+    """One removed edge against two nested candidates: pairing must refuse."""
+    base = _ws_edge("db")
+    head = _ws(softwareSystems=[{
+        "id": "sys", "name": "Sys",
+        "containers": [
+            {"id": "cont", "name": "Backend", "components": [
+                {"id": "comp", "name": "API", "source_file": "api.py", "relationships": [
+                    {"destinationId": "db-reads", "description": "reads rows"},
+                    {"destinationId": "db-writes", "description": "writes rows"},
+                ]},
+            ]},
+            {"id": "db", "name": "Database", "components": [
+                {"id": "db-reads", "name": "Reads"}, {"id": "db-writes", "name": "Writes"},
+            ]},
+        ],
+    }])
+    delta = diff(base, head)
+    assert len(delta.edges_added) == 2 and len(delta.edges_removed) == 1
+    assert delta.edges_changed == []
+
+
+def test_an_unknown_destination_has_no_parent_and_does_not_pair():
+    delta = diff(_ws_edge("db"), _ws_edge("nowhere"))
+    assert [e.dest_path for e in delta.edges_added] == ["nowhere"]
+    assert len(delta.edges_removed) == 1
