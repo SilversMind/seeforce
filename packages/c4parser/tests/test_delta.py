@@ -442,3 +442,15 @@ def test_the_broken_verdict_is_identical_across_two_runs():
 
 def test_no_broken_feature_renders_an_explicit_line():
     assert "No feature lost a component." in render_broken_features({})
+
+
+def test_flatten_records_the_parent_path():
+    ws = _ws(softwareSystems=[{
+        "id": "sys", "name": "Sys",
+        "containers": [{
+            "id": "cont", "name": "Backend",
+            "components": [{"id": "comp", "name": "API"}],
+        }],
+    }])
+    got = {(e.path, e.parent) for e in flatten(ws)}
+    assert got == {("Sys", ""), ("Backend (Sys)", "Sys"), ("API (Backend)", "Backend (Sys)")}
