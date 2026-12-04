@@ -30,17 +30,19 @@ class Element:
     path: str
     id: str
     source_file: str
+    parent: str = ""
     fields: dict[str, str] = field(default_factory=dict)
     relations: list[dict[str, str]] = field(default_factory=list)
 
 
-def _element(kind: str, raw: dict, path: str) -> Element:
+def _element(kind: str, raw: dict, path: str, parent: str = "") -> Element:
     return Element(
         kind=kind,
         name=raw.get("name", ""),
         path=path,
         id=raw.get("id", ""),
         source_file=raw.get("source_file", "") or "",
+        parent=parent,
         fields={f: raw.get(f, "") or "" for f in COMPARED_FIELDS},
         relations=list(raw.get("relationships") or []),
     )
@@ -58,11 +60,14 @@ def flatten(ws: dict) -> list[Element]:
     for person in model.get("people") or []:
         out.append(_element("person", person, person.get("name", "")))
     for system in model.get("softwareSystems") or []:
-        out.append(_element("system", system, system.get("name", "")))
+        system_path = system.get("name", "")
+        out.append(_element("system", system, system_path))
         for container in system.get("containers") or []:
-            out.append(_element("container", container, f"{container.get('name', '')} ({system.get('name', '')})"))
+            container_path = f"{container.get('name', '')} ({system_path})"
+            out.append(_element("container", container, container_path, system_path))
             for component in container.get("components") or []:
-                out.append(_element("component", component, f"{component.get('name', '')} ({container.get('name', '')})"))
+                component_path = f"{component.get('name', '')} ({container.get('name', '')})"
+                out.append(_element("component", component, component_path, container_path))
     return out
 
 
