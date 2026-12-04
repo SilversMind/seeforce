@@ -228,7 +228,14 @@ def _edge_fields(before: Edge, after: Edge) -> list[FieldChange]:
 
 
 def _nested(inner: str, outer: str, parent_of: dict[str, str]) -> bool:
-    return bool(inner) and parent_of.get(inner) == outer
+    """True when outer encloses inner at any depth, so sharpening a system-level target to a component still pairs."""
+    seen: set[str] = set()
+    while inner and inner not in seen:
+        seen.add(inner)
+        # NOTE: the seen guard matters — parent_of merges two snapshots, so a path collision could otherwise cycle.
+        if (inner := parent_of.get(inner, "")) == outer:
+            return True
+    return False
 
 
 def _pair_retargets(
@@ -254,6 +261,7 @@ def _pair_retargets(
         paired_added.add(added.index(new))
         paired_removed.add(i)
         # NOTE: a target that only grew more precise says nothing about the relation, so it reports nothing at all.
+        # ponytail: an identical description is assumed to be a requalification, revisit if a real reroute hides behind one
         if fields := _edge_fields(gone, new):
             changes.append(EdgeChange(
                 new.source_path, new.dest_path,

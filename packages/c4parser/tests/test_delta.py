@@ -530,3 +530,11 @@ def test_a_retarget_that_also_rewrites_the_description_reports_both():
     delta = diff(_ws_edge("db"), _ws_edge("db-comp", nested=True, description="upserts rows"))
     fields = [f.field for f in delta.edges_changed[0].fields]
     assert fields == ["dest", "description"]
+    assert "dest: Database (Sys) → Database (Database)" in render_markdown(delta)
+
+
+def test_a_target_requalified_two_levels_down_pairs_too():
+    """Sharpening a system-level target straight to a component must still read as one relation."""
+    delta = diff(_ws_edge("sys"), _ws_edge("db-comp", nested=True))
+    assert delta.edges_added == [] and delta.edges_removed == []
+    assert delta.edges_changed == []
