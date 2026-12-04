@@ -253,8 +253,12 @@ def _pair_retargets(
         new = matches[0]
         paired_added.add(added.index(new))
         paired_removed.add(i)
-        fields = [FieldChange("dest", gone.dest_path, new.dest_path), *_edge_fields(gone, new)]
-        changes.append(EdgeChange(new.source_path, new.dest_path, fields))
+        # NOTE: a target that only grew more precise says nothing about the relation, so it reports nothing at all.
+        if fields := _edge_fields(gone, new):
+            changes.append(EdgeChange(
+                new.source_path, new.dest_path,
+                [FieldChange("dest", gone.dest_path, new.dest_path), *fields],
+            ))
     return (
         changes,
         [e for i, e in enumerate(added) if i not in paired_added],
