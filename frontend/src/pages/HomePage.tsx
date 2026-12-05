@@ -5,7 +5,7 @@ container: Frontend
 technology: React
 description: |
   - Lists owned and shared projects
-  - Creates a project from an uploaded workspace.json or a GitHub import
+  - Creates a project from an uploaded .seeforce zip or a GitHub import
   - Renames, deletes, re-syncs and links projects to repos
   - Prompts the GitHub App install
 short_desc: Lists projects and is where upload or GitHub import creates one
@@ -544,7 +544,7 @@ function SetupGuide({ onImport }: { onImport: (tab: NewProjectTab) => void }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <CopyableCommand cmd="seeforce scan ." />
           <p style={{ margin: 0, fontSize: 12, color: "var(--c4-sidebar-muted)" }}>
-            Generates <code style={{ fontFamily: "monospace" }}>workspace.json</code> in your repo root. Commit and push it to GitHub.
+            Generates the <code style={{ fontFamily: "monospace" }}>.seeforce</code> folder in your repo root. Commit and push it to GitHub, or zip it and upload it.
           </p>
         </div>
       ),
@@ -563,7 +563,7 @@ function SetupGuide({ onImport }: { onImport: (tab: NewProjectTab) => void }) {
             onClick={() => onImport("upload")}
             style={{ background: "#0f172a", color: "var(--c4-sidebar-text)", border: "1px solid #334155", borderRadius: 6, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
           >
-            Upload workspace.json
+            Upload a .seeforce zip
           </button>
         </div>
       ),
