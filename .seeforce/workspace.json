@@ -8,7 +8,7 @@
         "name": "Developer",
         "description": "- Annotates their codebase and scans it into a workspace\n- Imports it into SeeForce, then explores and enriches the diagram\n- Opens share links to other people's diagrams, read-only",
         "short_desc": "Maps a codebase, then explores and enriches the diagram",
-        "source_file": "backend/c4_project/__init__.py",
+        "source_file": "__init__.py",
         "tags": "Element,Person",
         "relationships": [
           {
@@ -45,7 +45,7 @@
             "description": "- Stores projects and their workspace.json\n- Stores node/edge overlays and lexicon entries\n- Stores share tokens and project access\n- Stores users' GitHub App installations",
             "short_desc": "Stores projects, overlays, lexicon and access",
             "technology": "",
-            "source_file": "backend/apps/graph/migrations/__init__.py",
+            "source_file": "__init__.py",
             "tags": "Element,Container",
             "relationships": [],
             "components": [
@@ -55,13 +55,13 @@
                 "description": "- Holds everything a project owns once imported:\n  - Workspace snapshot and its feature catalogue\n  - Node and edge overlays\n  - Share tokens and access grants\n  - Lexicon entries\n  - GitHub App installations\n- Is the element a component names when it persists or reads project state",
                 "short_desc": "Stores project snapshots, overlays, sharing grants and lexicon entries",
                 "technology": "PostgreSQL",
-                "source_file": "backend/apps/graph/models.py",
+                "source_file": "models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 153
+                "loc": 184
               }
             ],
-            "loc": 417
+            "loc": 184
           },
           {
             "id": "seeforce-backend",
@@ -69,7 +69,7 @@
             "description": "- Serves the REST API for:\n  - Project CRUD\n  - Node/edge overlays\n  - Lexicon entries\n  - Share links\n  - Pull request architecture deltas\n  - GitHub:\n    - Import\n    - Sync\n    - Link\n- Persists data in the Database",
             "short_desc": "Serves the REST API behind the app and stores every project",
             "technology": "Python Django",
-            "source_file": "backend/c4_project/__init__.py",
+            "source_file": "__init__.py",
             "tags": "Element,Container",
             "relationships": [
               {
@@ -95,22 +95,36 @@
                 "short_desc": "",
                 "technology": "",
                 "tags": "Relationship"
-              },
-              {
-                "id": "rel-seeforce-backend-seeforce-seeforce-cli",
-                "destinationId": "seeforce-seeforce-cli",
-                "description": "redirects the browser to the short-lived local callback server the command runs, carrying the token",
-                "tags": "Relationship"
               }
             ],
             "components": [
+              {
+                "id": "seeforce-backend-bundle-ingest",
+                "name": "Bundle Ingest",
+                "description": "- Declares the .seeforce bundle contract: which files a project is made of, which are required, and where each lands on the ProjectMap\n- Decodes a bundle from any source: an uploaded zip, or a per-file getter the GitHub import supplies\n- Creates or updates the ProjectMap a decoded bundle describes, so both ingestion paths produce the same row",
+                "short_desc": "Declares the .seeforce bundle contract and ingests a bundle into a ProjectMap",
+                "technology": "",
+                "source_file": "bundle.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-bundle-ingest-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "creates or updates the ProjectMap row a bundle describes, and its lexicon entries",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 177
+              },
               {
                 "id": "seeforce-backend-delta-presenter",
                 "name": "Delta Presenter",
                 "description": "- Takes the base and head workspace.json, their comparison, and the level to show\n- Returns that level's graph as React Flow nodes and edges, each with a `delta` field:\n  - its state: added, removed, modified or unchanged\n  - the fields that changed, a description with its capability diff\n- Marks a container or system modified when something inside it changed\n- Adds removed elements and relations back as ghost nodes and edges, so they keep a position\n- Returns a `summary`: the change counts and the full list of changes",
                 "short_desc": "Builds the compared graph of one level, with each node's and edge's change",
                 "technology": "Python",
-                "source_file": "backend/apps/graph/delta_presenter.py",
+                "source_file": "delta_presenter.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -130,7 +144,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 339
+                "loc": 370
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -138,7 +152,7 @@
                 "description": "- Signs a JWT with the GitHub App's private key\n- Exchanges it for a 1h installation access token\n- Caches each token for 50 minutes so a burst of calls mints once",
                 "short_desc": "Mints and caches short-lived GitHub App installation tokens",
                 "technology": "",
-                "source_file": "backend/apps/graph/github_app.py",
+                "source_file": "github_app.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -150,7 +164,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 90
+                "loc": 79
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -158,7 +172,7 @@
                 "description": "- Records every App installation the just-logged-in user can reach, so access survives a lost database\n- Runs on each GitHub login with the user-to-server token allauth holds in memory, persisting no token\n- Needs no ownership check: GitHub lists only installations the caller may access, which is the proof\n- Covers organisation installs, which the setup redirect's ownership check rejects",
                 "short_desc": "Records the user's reachable GitHub App installations at login",
                 "technology": "",
-                "source_file": "backend/apps/graph/github_installations.py",
+                "source_file": "github_installations.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -178,7 +192,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 75
+                "loc": 106
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -186,7 +200,7 @@
                 "description": "- Converts a stored workspace.json into ReactFlow nodes and edges for one C1/C2/C3 view\n- Applies the project's node and edge overlays\n- Adds placeholder nodes for relationship targets outside the view\n- Sizes each node by its lines of code, relative to the other nodes of the view",
                 "short_desc": "Converts workspace.json into ReactFlow nodes and edges per view",
                 "technology": "",
-                "source_file": "backend/apps/graph/transformers.py",
+                "source_file": "transformers.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -198,7 +212,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 367
+                "loc": 398
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -206,7 +220,7 @@
                 "description": "- Runs `manage.py scan` on one or more local repo paths\n- Creates or updates the scanned project's ProjectMap",
                 "short_desc": "Scans local repo paths and upserts the resulting ProjectMap",
                 "technology": "",
-                "source_file": "backend/apps/graph/management/commands/scan.py",
+                "source_file": "scan.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -234,7 +248,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 145
+                "loc": 94
               },
               {
                 "id": "seeforce-backend-auth-api",
@@ -242,7 +256,7 @@
                 "description": "- Serves the auth endpoints:\n  - /api/auth/me/ session check\n  - /api/auth/logout/\n- Reports whether the user has a GitHub App installation\n- Returns the GitHub App install/configure URL",
                 "short_desc": "Checks the session, logs out and reports GitHub App status",
                 "technology": "",
-                "source_file": "backend/apps/graph/views/auth.py",
+                "source_file": "auth.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -262,7 +276,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 68
+                "loc": 99
               },
               {
                 "id": "seeforce-backend-cli-token-exchange",
@@ -270,7 +284,7 @@
                 "description": "- Sends an unauthenticated caller through the GitHub login first\n- Mints the signed-in user's API token\n- Redirects the browser to the port the local CLI listens on",
                 "short_desc": "Mints the API token and redirects it to the waiting local CLI",
                 "technology": "Python / Django",
-                "source_file": "backend/apps/graph/views/cli_auth.py",
+                "source_file": "cli_auth.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -290,7 +304,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 50
+                "loc": 81
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -298,7 +312,7 @@
                 "description": "- Lists the linked repository's open pull requests\n- Fetches workspace.json from GitHub at the pull request's base and head commits\n- Compares the two snapshots\n- Returns the decorated C1/C2/C3 view of that comparison\n- Reads the repository with the requesting user's own installation token\n- Caches each commit's workspace.json in memory for a day, keyed by token",
                 "short_desc": "Serves open pull requests and the decorated delta view",
                 "technology": "Django REST Framework",
-                "source_file": "backend/apps/graph/views/delta.py",
+                "source_file": "delta.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -350,7 +364,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 186
+                "loc": 168
               },
               {
                 "id": "seeforce-backend-github-app-setup-endpoint",
@@ -358,7 +372,7 @@
                 "description": "- Receives GitHub's post-install and post-update redirect\n- Verifies the installation belongs to the logged-in user's GitHub account\n- Links the installation to that SeeForce user",
                 "short_desc": "Handles GitHub's post-install redirect and links the installation",
                 "technology": "",
-                "source_file": "backend/apps/graph/views/github_app.py",
+                "source_file": "github_app.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -378,21 +392,21 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 75
+                "loc": 79
               },
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Fetches .seeforce/workspace.json and the optional features.json from the same commit\n- Stores both as a ProjectMap\n- Caches reads pinned to a commit for a day, keyed by token",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
-                "source_file": "backend/apps/graph/views/github_import.py",
+                "source_file": "github_import.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
                     "id": "rel-seeforce-backend-github-import-github",
                     "destinationId": "github",
-                    "description": "fetches .seeforce/workspace.json through the Contents API",
+                    "description": "fetches each .seeforce bundle member through the Contents API",
                     "short_desc": "",
                     "technology": "HTTPS",
                     "tags": "Relationship"
@@ -406,15 +420,15 @@
                     "tags": "Relationship"
                   },
                   {
-                    "id": "rel-seeforce-backend-github-import-seeforce-database-database",
-                    "destinationId": "seeforce-database-database",
-                    "description": "creates or updates the ProjectMap row for the imported, synced, or linked repo",
+                    "id": "rel-seeforce-backend-github-import-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the decoded bundle to create or update the ProjectMap row",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 253
+                "loc": 245
               },
               {
                 "id": "seeforce-backend-edit-api",
@@ -422,7 +436,7 @@
                 "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Serves the rendered graph for a given C4 level\n- Serves the stored feature catalogue on the project payload",
                 "short_desc": "Saves user edits and serves projects, graph views and features",
                 "technology": "",
-                "source_file": "backend/apps/graph/views/graph.py",
+                "source_file": "graph.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -442,7 +456,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 184
+                "loc": 215
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -450,7 +464,7 @@
                 "description": "- Mints, reads and revokes a project's share token\n- Redeems a token into a lasting access grant for the signed-in user\n- Serves the shared map, its lexicon and its tags to a token holder, no account needed",
                 "short_desc": "Mints and redeems share tokens, and serves a shared map to a token holder",
                 "technology": "Python / Django REST Framework",
-                "source_file": "backend/apps/graph/views/sharing.py",
+                "source_file": "sharing.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -470,10 +484,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 165
+                "loc": 196
               }
             ],
-            "loc": 2306
+            "loc": 2308
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -481,7 +495,7 @@
             "description": "- Logs in to SeeForce\n- Scans a repo's annotations into workspace.json\n- Compares workspaces across revisions and checks the feature catalogue\n- Starts an annotation pass in the user's AI assistant\n- Installs the MCP server and the drift-sync tooling (Stop hook, skill, CLAUDE.md rule)",
             "short_desc": "Logs in, scans repos and installs the drift-sync tooling",
             "technology": "Python / Click",
-            "source_file": "cli/seeforce_cli/main.py",
+            "source_file": "main.py",
             "tags": "Element,Container",
             "relationships": [
               {
@@ -499,12 +513,6 @@
                 "short_desc": "authenticates, fetches project id",
                 "technology": "REST",
                 "tags": "Relationship"
-              },
-              {
-                "id": "rel-seeforce-seeforce-cli-seeforce-mcp-server",
-                "destinationId": "seeforce-mcp-server",
-                "description": "names the server the assistant fetches the annotation guide from",
-                "tags": "Relationship"
               }
             ],
             "components": [
@@ -514,7 +522,7 @@
                 "description": "- Runs `seeforce annotate`\n- Prints how to start an annotation pass in the user's own coding assistant",
                 "short_desc": "Prints how to start an annotation pass in the user's AI assistant",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/annotate.py",
+                "source_file": "annotate.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -526,7 +534,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 25
+                "loc": 76
               },
               {
                 "id": "seeforce-seeforce-cli-delta-command",
@@ -534,7 +542,7 @@
                 "description": "- Runs `seeforce delta` between two git revisions\n- Reads the base workspace.json from git at the base revision, the head one from the working tree\n- Prints what changed in the architecture\n- Reports every catalogue feature that lost an element\n- Exits 1 on a broken feature, 2 on a bad revision or load, 0 otherwise",
                 "short_desc": "Compares two revisions' workspaces and fails CI on a broken feature",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/delta.py",
+                "source_file": "delta.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -554,7 +562,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 96
+                "loc": 168
               },
               {
                 "id": "seeforce-seeforce-cli-features-command",
@@ -562,7 +570,7 @@
                 "description": "- Runs `seeforce features`\n- Validates the catalogue against the working tree's model\n- Lists what the repo lets you do, capabilities and prerequisites apart\n- Exits 2 on a validation failure or a missing model",
                 "short_desc": "Validates the feature catalogue and lists what the repo lets you do",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/features.py",
+                "source_file": "features.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -574,7 +582,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 81
+                "loc": 129
               },
               {
                 "id": "seeforce-seeforce-cli-login-command",
@@ -582,7 +590,7 @@
                 "description": "- Runs `seeforce login` through the GitHub OAuth flow\n- Receives the callback on a short-lived local server\n- Stores the API url and token in the user's config",
                 "short_desc": "Authenticates via GitHub OAuth and stores the API token locally",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/login.py",
+                "source_file": "login.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -594,7 +602,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 106
+                "loc": 157
               },
               {
                 "id": "seeforce-seeforce-cli-mcp-install-command",
@@ -602,7 +610,7 @@
                 "description": "- Registers the SeeForce MCP server in ~/.claude.json\n- Writes the drift-sync tooling into the target repo:\n  - arch-sync-check.sh Stop hook\n  - seeforce-arch-check skill\n  - CLAUDE.md rule section\n- Refreshes both on `update`, without re-running onboarding",
                 "short_desc": "Registers and refreshes the MCP server plus the drift-sync hook/skill",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/mcp.py",
+                "source_file": "mcp.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -614,7 +622,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 183
+                "loc": 234
               },
               {
                 "id": "seeforce-seeforce-cli-scan-command",
@@ -622,7 +630,7 @@
                 "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unreadable descriptions\n- Exits non-zero on a parse error or an unresolved reference",
                 "short_desc": "Scans the repo for annotations and writes .seeforce/workspace.json",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/commands/scan.py",
+                "source_file": "scan.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -642,10 +650,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 86
+                "loc": 94
               }
             ],
-            "loc": 617
+            "loc": 899
           },
           {
             "id": "seeforce-mcp-server",
@@ -653,7 +661,7 @@
             "description": "- Serves architecture context to AI coding assistants over MCP (stdio):\n  - System overview and component search\n  - File ownership and drift checks for edited files\n  - Static import facts for files\n- Serves the guides for writing annotations and a feature catalogue\n- Ships as the seeforce-mcp entry point of the seeforce-cli package",
             "short_desc": "Exposes SeeForce architecture context to AI coding assistants via MCP",
             "technology": "Python / MCP stdio",
-            "source_file": "cli/seeforce_cli/mcp_server.py",
+            "source_file": "mcp_server.py",
             "tags": "Element,Container",
             "relationships": [
               {
@@ -662,12 +670,6 @@
                 "description": "fetches workspace architecture data",
                 "short_desc": "",
                 "technology": "REST",
-                "tags": "Relationship"
-              },
-              {
-                "id": "rel-seeforce-mcp-server-seeforce-annotation-parser",
-                "destinationId": "seeforce-annotation-parser",
-                "description": "sends the file paths the assistant asked about, reads back their imports",
                 "tags": "Relationship"
               }
             ],
@@ -678,7 +680,7 @@
                 "description": "- Fetches the project's workspace.json from the Backend\n- Picks the project from the configured UUID, else the most recently updated one",
                 "short_desc": "Fetches the current project's workspace.json from the Backend",
                 "technology": "Python / httpx",
-                "source_file": "cli/seeforce_cli/backend_client.py",
+                "source_file": "backend_client.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -690,7 +692,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 74
+                "loc": 91
               },
               {
                 "id": "seeforce-mcp-server-ownership-inference",
@@ -698,10 +700,10 @@
                 "description": "- Infers the C4 component or container that owns a file path, by:\n  - Exact source_file match\n  - Same-directory proximity\n  - Nearest annotated parent directory",
                 "short_desc": "Finds which component or container owns a file",
                 "technology": "Python",
-                "source_file": "cli/seeforce_cli/mcp_ownership.py",
+                "source_file": "mcp_ownership.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 139
+                "loc": 156
               },
               {
                 "id": "seeforce-mcp-server-tool-handlers",
@@ -709,7 +711,7 @@
                 "description": "- Answers the MCP tools assistants call:\n  - get_context: system overview\n  - find_component: search by keyword\n  - get_file_owner: component owning a file\n  - get_architecture_for_files: drift check for edited files\n- Serves the guides behind annotate_codebase and catalogue_features",
                 "short_desc": "Implements the MCP tools assistants call to query architecture",
                 "technology": "",
-                "source_file": "cli/seeforce_cli/mcp_server.py",
+                "source_file": "mcp_server.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -721,7 +723,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 203
+                "loc": 220
               },
               {
                 "id": "seeforce-mcp-server-static-facts-query-handler",
@@ -729,7 +731,7 @@
                 "description": "- Implements the get_static_facts_for_files MCP tool, the drift challenge\n- Collapses the requested files' imports into component-level candidate edges\n- Drops edges between files of the same component\n- Hands the candidate edges to the assistant as a signal to confirm, never as truth",
                 "short_desc": "Answers get_static_facts_for_files with candidate edges",
                 "technology": "Python",
-                "source_file": "cli/seeforce_cli/mcp_server.py",
+                "source_file": "mcp_server.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -757,10 +759,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 203
+                "loc": 220
               }
             ],
-            "loc": 619
+            "loc": 687
           },
           {
             "id": "seeforce-frontend",
@@ -768,7 +770,7 @@
             "description": "- Renders a project's architecture graph\n- Shows what a pull request changes in the architecture\n- Lets users edit overlays, tags and lexicon entries\n- Gates routes behind sign-in",
             "short_desc": "Renders the architecture graph and handles auth-gated routing",
             "technology": "React",
-            "source_file": "frontend/src/main.tsx",
+            "source_file": "main.tsx",
             "tags": "Element,Container",
             "relationships": [
               {
@@ -787,7 +789,7 @@
                 "description": "- Renders the C1/C2/C3 graph of a project\n- Drills down from a node into the level below\n- Shows the selected pull request's changes on the canvas",
                 "short_desc": "Renders the graph and handles drill-down between C1/C2/C3 views",
                 "technology": "ReactFlow",
-                "source_file": "frontend/src/components/Graph/C4Graph.tsx",
+                "source_file": "C4Graph.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -839,7 +841,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 521
+                "loc": 540
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -847,10 +849,10 @@
                 "description": "- Lists every change of the selected merge request, at every C4 level\n- Opens the element an item names, or says which level holds it",
                 "short_desc": "Lists the whole comparison's changes, grouped by level",
                 "technology": "React",
-                "source_file": "frontend/src/components/Graph/DeltaChangeList.tsx",
+                "source_file": "DeltaChangeList.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 135
+                "loc": 154
               },
               {
                 "id": "seeforce-frontend-comparison-selector",
@@ -858,7 +860,7 @@
                 "description": "- Lists the repository's open pull requests and the branch each targets\n- Enters and leaves the comparison\n- Names both commits being compared\n- Explains the four state badges in a legend\n- Says why no comparison is available when there is none",
                 "short_desc": "Picks the pull request to compare and explains the states",
                 "technology": "React",
-                "source_file": "frontend/src/components/Graph/DeltaSelector.tsx",
+                "source_file": "DeltaSelector.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -870,7 +872,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 187
+                "loc": 206
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -878,7 +880,7 @@
                 "description": "- Shows the selected node's or edge's name, description, tags and source link\n- Shows what the selected pull request changed on it\n- Saves overlay edits in edit mode\n- Manages the lexicon terms found in the node's description",
                 "short_desc": "Sidebar panel to view and edit a node or edge's overlay details",
                 "technology": "",
-                "source_file": "frontend/src/components/Graph/OverlaySidebar.tsx",
+                "source_file": "OverlaySidebar.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -898,7 +900,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 645
+                "loc": 664
               },
               {
                 "id": "seeforce-frontend-edge-manager",
@@ -906,7 +908,7 @@
                 "description": "- Draws directional relationship edges between nodes\n- Attaches each edge to the nearest border point of its nodes\n- Thickens an edge with its number of actions",
                 "short_desc": "Renders relationship edges between nodes with floating geometry",
                 "technology": "",
-                "source_file": "frontend/src/components/Graph/edges/FloatingEdge.tsx",
+                "source_file": "FloatingEdge.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -918,7 +920,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 124
+                "loc": 175
               },
               {
                 "id": "seeforce-frontend-node-manager",
@@ -926,7 +928,7 @@
                 "description": "- Renders System, Container, Component, Person and External nodes\n- Shows each node's name, technology and short description\n- Scales a node and its text with its lines of code, from 1x to 2.4x",
                 "short_desc": "Renders System/Container/Component nodes on the graph canvas",
                 "technology": "",
-                "source_file": "frontend/src/components/Graph/nodes/ComponentNode.tsx",
+                "source_file": "ComponentNode.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -938,7 +940,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 240
+                "loc": 114
               },
               {
                 "id": "seeforce-frontend-auth-context",
@@ -946,7 +948,7 @@
                 "description": "- Checks the session when the app loads\n- Exposes the signed-in user and logout to the app",
                 "short_desc": "React auth state — checks session on load, exposes logout",
                 "technology": "",
-                "source_file": "frontend/src/contexts/AuthContext.tsx",
+                "source_file": "AuthContext.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -958,7 +960,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 54
+                "loc": 102
               },
               {
                 "id": "seeforce-frontend-lexicon",
@@ -966,7 +968,7 @@
                 "description": "- Shares the project's loaded glossary through React context\n- Highlights glossary terms in node descriptions and edge labels\n- Shows a term's definition in a bottom panel on click",
                 "short_desc": "Per-project glossary — highlights and defines terms in the graph",
                 "technology": "",
-                "source_file": "frontend/src/contexts/LexiconContext.ts",
+                "source_file": "LexiconContext.ts",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -978,7 +980,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 28
+                "loc": 76
               },
               {
                 "id": "seeforce-frontend-feature-list",
@@ -986,7 +988,7 @@
                 "description": "- Lists what the repo lets you do, grouped by category\n- Shows prerequisites apart from capabilities\n- Shows each feature's intent and the model elements it names\n- Marks whether a human reviewed it or an agent generated it",
                 "short_desc": "Lists the catalogue of intentions a repo serves, grouped by category",
                 "technology": "React",
-                "source_file": "frontend/src/pages/FeaturesPage.tsx",
+                "source_file": "FeaturesPage.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -998,7 +1000,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 188
+                "loc": 160
               },
               {
                 "id": "seeforce-frontend-project-workspace",
@@ -1006,7 +1008,7 @@
                 "description": "- Hosts the graph canvas for one project\n- Keeps the current C4 level and drill-down target\n- Resolves the project's GitHub repo and branch for source links\n- Mints, copies and revokes share links",
                 "short_desc": "Per-project screen — hosts the graph, share modal, and current C4 level",
                 "technology": "React",
-                "source_file": "frontend/src/pages/GraphView.tsx",
+                "source_file": "GraphView.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -1026,7 +1028,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 287
+                "loc": 259
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1034,7 +1036,7 @@
                 "description": "- Lists owned and shared projects\n- Creates a project from an uploaded workspace.json or a GitHub import\n- Renames, deletes, re-syncs and links projects to repos\n- Prompts the GitHub App install",
                 "short_desc": "Lists projects and is where upload or GitHub import creates one",
                 "technology": "React",
-                "source_file": "frontend/src/pages/HomePage.tsx",
+                "source_file": "HomePage.tsx",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -1054,7 +1056,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 765
+                "loc": 737
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1062,7 +1064,7 @@
                 "description": "- Makes every HTTP call of the frontend:\n  - Projects, overlays, lexicon and tags\n  - Delta views\n  - GitHub import, sync and link\n  - Sharing\n- Builds the share and view URLs of the read-only pages",
                 "short_desc": "The frontend's only HTTP surface onto the backend",
                 "technology": "TypeScript",
-                "source_file": "frontend/src/services/api.ts",
+                "source_file": "api.ts",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -1106,10 +1108,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 381
+                "loc": 432
               }
             ],
-            "loc": 4103
+            "loc": 3649
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1117,7 +1119,7 @@
             "description": "- Parses @c1/@c2/@c3/@lexicon annotations from a repo's source files\n- Assembles them into workspace.json\n- Compares workspace snapshots and checks the feature catalogue\n- Extracts static import facts and entry points from source files\n- Ships as the standalone seeforce-c4parser package",
             "short_desc": "Parses C4 annotations from source files into workspace.json",
             "technology": "Python",
-            "source_file": "packages/c4parser/c4parser/__init__.py",
+            "source_file": "__init__.py",
             "tags": "Element,Container",
             "relationships": [],
             "components": [
@@ -1127,10 +1129,10 @@
                 "description": "- Resolves every uses: reference to an element id\n- Assembles systems, people, containers, components, relationships and views into workspace.json\n- Flags structural drift before the workspace is written:\n  - Level-mixing and ambiguous references\n  - Orphan elements and containers with no component\n  - Unreadable descriptions\n- Weighs each container and component by the lines of code of the files it owns",
                 "short_desc": "Resolves relationships into workspace.json; the structural drift gate",
                 "technology": "",
-                "source_file": "packages/c4parser/c4parser/builder.py",
+                "source_file": "builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 578
+                "loc": 620
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1138,10 +1140,10 @@
                 "description": "- Reads no file itself: works on the description text its caller hands it\n- Parses a `- ` bullet description into a tree of capabilities\n- Counts the leaves, since a parent bullet only groups its children\n- Diffs two capability trees bullet by bullet:\n  - added and removed bullets\n  - reworded bullets, paired by text similarity at the same level",
                 "short_desc": "Turns bullet descriptions into capabilities and diffs them",
                 "technology": "Python",
-                "source_file": "packages/c4parser/c4parser/capabilities.py",
+                "source_file": "capabilities.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 110
+                "loc": 151
               },
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
@@ -1149,7 +1151,7 @@
                 "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element",
                 "short_desc": "Compares two workspace snapshots into an architecture delta",
                 "technology": "Python",
-                "source_file": "packages/c4parser/c4parser/delta.py",
+                "source_file": "delta.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -1161,7 +1163,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 360
+                "loc": 168
               },
               {
                 "id": "seeforce-annotation-parser-entry-point-discovery",
@@ -1169,10 +1171,10 @@
                 "description": "- Lists every deterministic way into a repo:\n  - HTTP routes and REST collections\n  - CLI commands\n  - MCP tools\n  - Page routes\n- Counts one router registration as one entry point\n- Sorts the output so two runs agree byte for byte",
                 "short_desc": "Extracts a repo's routes, commands and tools as sorted entry points",
                 "technology": "Python / tree-sitter",
-                "source_file": "packages/c4parser/c4parser/entrypoints.py",
+                "source_file": "entrypoints.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 24
+                "loc": 66
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
@@ -1180,7 +1182,7 @@
                 "description": "- Loads, validates and saves the feature catalogue\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Merges regenerations without touching human-reviewed features",
                 "short_desc": "Loads and validates the feature catalogue against a workspace snapshot",
                 "technology": "Python",
-                "source_file": "packages/c4parser/c4parser/features.py",
+                "source_file": "features.py",
                 "tags": "Element,Component",
                 "relationships": [
                   {
@@ -1192,7 +1194,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 166
+                "loc": 129
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1200,10 +1202,10 @@
                 "description": "- Walks a repo's source files\n- Parses @c1/@c2/@c3/@lexicon blocks from comments and docstrings into a flat element list\n- Normalizes descriptions into `- ` bullet text\n- Counts the non-blank lines of every source file it walks",
                 "short_desc": "Walks source files and extracts @c1/@c2/@c3/@lexicon blocks",
                 "technology": "",
-                "source_file": "packages/c4parser/c4parser/scanner.py",
+                "source_file": "scanner.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 250
+                "loc": 292
               },
               {
                 "id": "seeforce-annotation-parser-static-facts-extractor",
@@ -1211,16 +1213,16 @@
                 "description": "- Extracts imports, top-level definitions and adjacent docstrings from Python and TypeScript\n- Isolated behind extract_facts() so tree-sitter stays optional",
                 "short_desc": "Extracts imports and definitions as candidate signals",
                 "technology": "tree-sitter",
-                "source_file": "packages/c4parser/c4parser/static_facts/__init__.py",
+                "source_file": "__init__.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 295
+                "loc": 113
               }
             ],
-            "loc": 1875
+            "loc": 1540
           }
         ],
-        "loc": 9937
+        "loc": 9267
       },
       {
         "id": "github",
