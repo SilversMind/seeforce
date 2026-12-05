@@ -52,16 +52,16 @@
               {
                 "id": "seeforce-database-database",
                 "name": "Database",
-                "description": "- Holds everything a project owns once imported:\n  - Workspace snapshot\n  - Node and edge overlays\n  - Share tokens and access grants\n  - Lexicon entries\n  - GitHub App installations\n- Is the element a component names when it persists or reads project state",
+                "description": "- Holds everything a project owns once imported:\n  - Workspace snapshot and its feature catalogue\n  - Node and edge overlays\n  - Share tokens and access grants\n  - Lexicon entries\n  - GitHub App installations\n- Is the element a component names when it persists or reads project state",
                 "short_desc": "Stores project snapshots, overlays, sharing grants and lexicon entries",
                 "technology": "PostgreSQL",
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 145
+                "loc": 150
               }
             ],
-            "loc": 396
+            "loc": 414
           },
           {
             "id": "seeforce-backend",
@@ -105,6 +105,26 @@
             ],
             "components": [
               {
+                "id": "seeforce-backend-bundle-ingest",
+                "name": "Bundle Ingest",
+                "description": "- Declares the .seeforce bundle contract: which files a project is made of, which are required, and where each lands on the ProjectMap\n- Decodes a bundle from any source: an uploaded zip, or a per-file getter the GitHub import supplies\n- Creates or updates the ProjectMap a decoded bundle describes, so both ingestion paths produce the same row",
+                "short_desc": "Declares the .seeforce bundle contract and ingests a bundle into a ProjectMap",
+                "technology": "",
+                "source_file": "backend/apps/graph/bundle.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-bundle-ingest-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "creates or updates the ProjectMap row a bundle describes, and its lexicon entries",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 146
+              },
+              {
                 "id": "seeforce-backend-delta-presenter",
                 "name": "Delta Presenter",
                 "description": "- Takes the base and head workspace.json, their comparison, and the level to show\n- Returns that level's graph as React Flow nodes and edges, each with a `delta` field:\n  - its state: added, removed, modified or unchanged\n  - the fields that changed, a description with its capability diff\n- Marks a container or system modified when something inside it changed\n- Adds removed elements and relations back as ghost nodes and edges, so they keep a position\n- Returns a `summary`: the change counts and the full list of changes",
@@ -130,7 +150,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 333
+                "loc": 336
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -150,7 +170,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 84
+                "loc": 86
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -178,7 +198,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 69
+                "loc": 72
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -198,7 +218,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 361
+                "loc": 364
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -383,7 +403,7 @@
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Stores the fetched .seeforce/workspace.json as a ProjectMap\n- Caches reads pinned to a commit for a day, keyed by token",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/github_import.py",
@@ -392,7 +412,7 @@
                   {
                     "id": "rel-seeforce-backend-github-import-github",
                     "destinationId": "github",
-                    "description": "fetches .seeforce/workspace.json through the Contents API",
+                    "description": "fetches each .seeforce bundle member through the Contents API",
                     "short_desc": "",
                     "technology": "HTTPS",
                     "tags": "Relationship"
@@ -406,21 +426,21 @@
                     "tags": "Relationship"
                   },
                   {
-                    "id": "rel-seeforce-backend-github-import-seeforce-database-database",
-                    "destinationId": "seeforce-database-database",
-                    "description": "creates or updates the ProjectMap row for the imported, synced, or linked repo",
+                    "id": "rel-seeforce-backend-github-import-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the decoded bundle to create or update the ProjectMap row",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 232
+                "loc": 223
               },
               {
                 "id": "seeforce-backend-edit-api",
                 "name": "Edit API",
-                "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Serves the rendered graph for a given C4 level",
-                "short_desc": "Saves user edits and serves project CRUD and graph views",
+                "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Creates a project from an uploaded zip of a .seeforce folder\n- Serves the rendered graph for a given C4 level\n- Serves the stored feature catalogue on the project payload",
+                "short_desc": "Saves user edits and serves projects, graph views and features",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/graph.py",
                 "tags": "Element,Component",
@@ -434,6 +454,14 @@
                     "tags": "Relationship"
                   },
                   {
+                    "id": "rel-seeforce-backend-edit-api-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the uploaded zip to decode and turn into a ProjectMap",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
                     "id": "rel-seeforce-backend-edit-api-seeforce-backend-graph-transformer",
                     "destinationId": "seeforce-backend-graph-transformer",
                     "description": "converts the requested project's workspace.json into ReactFlow nodes/edges for the view endpoint",
@@ -442,7 +470,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 182
+                "loc": 204
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -473,7 +501,7 @@
                 "loc": 165
               }
             ],
-            "loc": 2262
+            "loc": 2430
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -981,6 +1009,26 @@
                 "loc": 28
               },
               {
+                "id": "seeforce-frontend-feature-list",
+                "name": "Feature List",
+                "description": "- Lists what the repo lets you do, grouped by category\n- Shows prerequisites apart from capabilities\n- Shows each feature's intent and the model elements it names\n- Marks whether a human reviewed it or an agent generated it",
+                "short_desc": "Lists the catalogue of intentions a repo serves, grouped by category",
+                "technology": "React",
+                "source_file": "frontend/src/pages/FeaturesPage.tsx",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-frontend-feature-list-seeforce-frontend-api-client",
+                    "destinationId": "seeforce-frontend-api-client",
+                    "description": "reads the feature catalogue from the project payload it already fetches to draw the map",
+                    "short_desc": "",
+                    "technology": "REST",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 188
+              },
+              {
                 "id": "seeforce-frontend-project-workspace",
                 "name": "Project Workspace",
                 "description": "- Hosts the graph canvas for one project\n- Keeps the current C4 level and drill-down target\n- Resolves the project's GitHub repo and branch for source links\n- Mints, copies and revokes share links",
@@ -1006,12 +1054,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 310
+                "loc": 287
               },
               {
                 "id": "seeforce-frontend-project-library",
                 "name": "Project Library",
-                "description": "- Lists owned and shared projects\n- Creates a project from an uploaded workspace.json or a GitHub import\n- Renames, deletes, re-syncs and links projects to repos\n- Prompts the GitHub App install",
+                "description": "- Lists owned and shared projects\n- Creates a project from an uploaded .seeforce zip or a GitHub import\n- Renames, deletes, re-syncs and links projects to repos\n- Prompts the GitHub App install",
                 "short_desc": "Lists projects and is where upload or GitHub import creates one",
                 "technology": "React",
                 "source_file": "frontend/src/pages/HomePage.tsx",
@@ -1034,7 +1082,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 804
+                "loc": 762
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1086,10 +1134,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 365
+                "loc": 381
               }
             ],
-            "loc": 3960
+            "loc": 4100
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1200,7 +1248,7 @@
             "loc": 1875
           }
         ],
-        "loc": 9729
+        "loc": 10055
       },
       {
         "id": "github",

@@ -8,10 +8,13 @@ description: |
     - Edge label overlays
     - Lexicon entries
   - Serves project CRUD
+  - Creates a project from an uploaded zip of a .seeforce folder
   - Serves the rendered graph for a given C4 level
-short_desc: Saves user edits and serves project CRUD and graph views
+  - Serves the stored feature catalogue on the project payload
+short_desc: Saves user edits and serves projects, graph views and features
 uses:
 - Database/Database: "reads and writes ProjectMap, NodeOverlay, EdgeOverlay, and LexiconEntry rows"
+- Bundle Ingest: "hands it the uploaded zip to decode and turn into a ProjectMap"
 - Graph transformer: "converts the requested project's workspace.json into ReactFlow nodes/edges for the view endpoint"
 """
 
@@ -20,7 +23,8 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from ..models import EdgeOverlay, NodeOverlay, ProjectMap, sync_lexicon_entries
+from ..bundle import BundleError, bundle_project_id, ingest_bundle, read_bundle_from_zip
+from ..models import EdgeOverlay, NodeOverlay, ProjectMap
 from ..serializers import (
     EdgeOverlaySerializer,
     NodeOverlaySerializer,
@@ -35,6 +39,13 @@ from ._permissions import (
     _require_auth,
     _require_owner,
 )
+
+
+def _bundle_name(given: str | None, files: dict) -> str:
+    """The name to store: the uploader's, else the one workspace.json carries, else a placeholder."""
+    from_workspace = files["workspace.json"].get("name")
+    name = given or (from_workspace if isinstance(from_workspace, str) else "") or "Untitled project"
+    return name.strip()[:255]
 
 
 class ProjectMapViewSet(viewsets.ModelViewSet):
@@ -62,17 +73,32 @@ class ProjectMapViewSet(viewsets.ModelViewSet):
         ])
 
     def create(self, request, *args, **kwargs):
+        """Ingest a zipped .seeforce folder, the same bundle the GitHub import reads out of a repo."""
         ser = ProjectMapUploadSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        pm = ProjectMap.objects.create(
-            name=ser.validated_data["name"],
-            source_json=ser.validated_data["workspace"],
+        try:
+            files = read_bundle_from_zip(ser.validated_data["bundle"])
+        except BundleError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        project_id = bundle_project_id(files)
+        clash = ProjectMap.objects.filter(project_id__iexact=project_id).first() if project_id else None
+        # NOTE: a project.json id travels with a fork, so it may only re-ingest this user's own unlinked project.
+        if clash and (clash.owner_id != request.user.id or clash.github_repo):
+            return Response(
+                {"error": "That project_id already belongs to another project."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        pm, created = ingest_bundle(
+            files,
+            name=_bundle_name(ser.validated_data.get("name"), files),
             owner=request.user,
+            project_id=project_id,
         )
-        sync_lexicon_entries(pm, ser.validated_data["workspace"])
         return Response(
             {"id": pm.id, "name": pm.name, "created_at": pm.created_at},
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
     def retrieve(self, request, *args, **kwargs):

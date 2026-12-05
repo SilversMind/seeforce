@@ -48,6 +48,24 @@ export interface AuthUser {
   github_app_install_url: string | null;
 }
 
+export interface CatalogueFeature {
+  id: string;
+  name: string;
+  intent: string;
+  kind: "capability" | "prerequisite";
+  components: string[];
+  reviewed: boolean;
+}
+
+export interface CatalogueCategory {
+  name: string;
+  features: CatalogueFeature[];
+}
+
+export interface Catalogue {
+  categories: CatalogueCategory[];
+}
+
 export interface ProjectMapMeta {
   id: number;
   name: string;
@@ -59,6 +77,7 @@ export interface ProjectMapMeta {
   last_synced_at?: string | null;
   shared?: boolean;
   owner_username?: string;
+  features?: Catalogue;
 }
 
 export async function fetchProjectMap(id: number): Promise<ProjectMapMeta> {
@@ -192,13 +211,13 @@ export interface ReactFlowData {
   summary?: ComparisonSummary;
 }
 
-export async function uploadProjectMap(name: string, workspace: unknown): Promise<ProjectMapMeta> {
-  const res = await fetch("/api/graph/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, workspace }),
-  });
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+/** Uploads a zip of a .seeforce folder; the backend decodes it and names the project after workspace.json. */
+export async function uploadProjectMap(bundle: File, name?: string): Promise<ProjectMapMeta> {
+  const body = new FormData();
+  body.append("bundle", bundle);
+  if (name) body.append("name", name);
+  const res = await fetch("/api/graph/", { method: "POST", body });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Upload failed: ${res.status}`);
   return res.json();
 }
 
