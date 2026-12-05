@@ -58,10 +58,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 145
+                "loc": 153
               }
             ],
-            "loc": 396
+            "loc": 417
           },
           {
             "id": "seeforce-backend",
@@ -130,7 +130,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 333
+                "loc": 339
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -150,7 +150,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 84
+                "loc": 90
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -178,7 +178,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 69
+                "loc": 75
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -198,7 +198,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 361
+                "loc": 367
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -414,7 +414,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 232
+                "loc": 253
               },
               {
                 "id": "seeforce-backend-edit-api",
@@ -442,7 +442,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 182
+                "loc": 184
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -473,7 +473,7 @@
                 "loc": 165
               }
             ],
-            "loc": 2262
+            "loc": 2306
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -997,7 +997,8 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ]
+                ],
+                "loc": 188
               },
               {
                 "id": "seeforce-frontend-project-workspace",
@@ -1025,7 +1026,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 310
+                "loc": 287
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1053,7 +1054,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 804
+                "loc": 765
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1105,10 +1106,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 365
+                "loc": 381
               }
             ],
-            "loc": 3960
+            "loc": 4103
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1219,7 +1220,7 @@
             "loc": 1875
           }
         ],
-        "loc": 9729
+        "loc": 9937
       },
       {
         "id": "github",
