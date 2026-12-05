@@ -1045,7 +1045,7 @@
                 "source_file": "packages/c4parser/c4parser/scanner.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 248
+                "loc": 250
               },
               {
                 "id": "seeforce-annotation-parser-static-facts-extractor",
@@ -1059,10 +1059,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1836
+            "loc": 1839
           }
         ],
-        "loc": 9602
+        "loc": 9605
       },
       {
         "id": "github",
