@@ -8,7 +8,7 @@ export default defineConfig({
     proxy: {
       "/api": process.env.VITE_API_PROXY ?? "http://localhost:8000",
       "/accounts": {
-        target: "http://localhost:8000",
+        target: process.env.VITE_API_PROXY ?? "http://localhost:8000",
         changeOrigin: true,
       },
     },
