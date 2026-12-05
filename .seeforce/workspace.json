@@ -58,10 +58,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 153
+                "loc": 149
               }
             ],
-            "loc": 417
+            "loc": 413
           },
           {
             "id": "seeforce-backend",
@@ -105,6 +105,26 @@
             ],
             "components": [
               {
+                "id": "seeforce-backend-bundle-ingest",
+                "name": "Bundle Ingest",
+                "description": "- Declares the .seeforce bundle contract: which files a project is made of, which are required, and where each lands on the ProjectMap\n- Decodes a bundle from any source: an uploaded zip, or a per-file getter the GitHub import supplies\n- Creates or updates the ProjectMap a decoded bundle describes, so both ingestion paths produce the same row",
+                "short_desc": "Declares the .seeforce bundle contract and ingests a bundle into a ProjectMap",
+                "technology": "",
+                "source_file": "backend/apps/graph/bundle.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-bundle-ingest-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "creates or updates the ProjectMap row a bundle describes, and its lexicon entries",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 142
+              },
+              {
                 "id": "seeforce-backend-delta-presenter",
                 "name": "Delta Presenter",
                 "description": "- Takes the base and head workspace.json, their comparison, and the level to show\n- Returns that level's graph as React Flow nodes and edges, each with a `delta` field:\n  - its state: added, removed, modified or unchanged\n  - the fields that changed, a description with its capability diff\n- Marks a container or system modified when something inside it changed\n- Adds removed elements and relations back as ghost nodes and edges, so they keep a position\n- Returns a `summary`: the change counts and the full list of changes",
@@ -130,7 +150,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 339
+                "loc": 335
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -150,7 +170,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 90
+                "loc": 86
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -178,7 +198,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 75
+                "loc": 71
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -198,7 +218,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 367
+                "loc": 363
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -383,7 +403,7 @@
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Fetches .seeforce/workspace.json and the optional features.json from the same commit\n- Stores both as a ProjectMap\n- Caches reads pinned to a commit for a day, keyed by token",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/github_import.py",
@@ -392,7 +412,7 @@
                   {
                     "id": "rel-seeforce-backend-github-import-github",
                     "destinationId": "github",
-                    "description": "fetches .seeforce/workspace.json through the Contents API",
+                    "description": "fetches each .seeforce bundle member through the Contents API",
                     "short_desc": "",
                     "technology": "HTTPS",
                     "tags": "Relationship"
@@ -406,15 +426,15 @@
                     "tags": "Relationship"
                   },
                   {
-                    "id": "rel-seeforce-backend-github-import-seeforce-database-database",
-                    "destinationId": "seeforce-database-database",
-                    "description": "creates or updates the ProjectMap row for the imported, synced, or linked repo",
+                    "id": "rel-seeforce-backend-github-import-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the decoded bundle to create or update the ProjectMap row",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 253
+                "loc": 214
               },
               {
                 "id": "seeforce-backend-edit-api",
@@ -473,7 +493,7 @@
                 "loc": 165
               }
             ],
-            "loc": 2306
+            "loc": 2397
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1236,7 +1256,7 @@
             "loc": 1860
           }
         ],
-        "loc": 10013
+        "loc": 10100
       },
       {
         "id": "github",
