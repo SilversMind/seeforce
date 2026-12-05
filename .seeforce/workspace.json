@@ -112,7 +112,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 346
+                "loc": 366
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -399,7 +399,7 @@
                 "loc": 219
               }
             ],
-            "loc": 2340
+            "loc": 2360
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1062,7 +1062,7 @@
             "loc": 1836
           }
         ],
-        "loc": 9582
+        "loc": 9602
       },
       {
         "id": "github",
