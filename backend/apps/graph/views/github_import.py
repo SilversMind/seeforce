@@ -17,6 +17,7 @@ uses:
 """
 
 import hashlib
+import json
 import re
 
 import requests as http_requests
@@ -25,7 +26,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from ..bundle import BundleFile, fetch_bundle, ingest_bundle
+from ..bundle import WORKSPACE, BundleFile, decode_member, fetch_bundle, ingest_bundle
 from ..models import ProjectMap
 from ._permissions import _require_auth, _require_owner
 
@@ -72,52 +73,62 @@ def _get_contents(url: str, token: str | None, accept: str = "application/vnd.gi
         raise ValueError(f"Could not reach GitHub: {exc}")
 
 
-def _fetch_bundle(token: str | None, repo: str, branch: str) -> dict:
-    """Read the whole .seeforce bundle from a repo at one ref, raising ValueError with a user-facing message on any failure."""
+def _read_member(token: str | None, repo: str, ref: str, member: BundleFile) -> dict | None:
+    """Read one bundle member from a repo at one ref; None when an optional member is absent."""
+    key = _member_cache_key(token, repo, ref, member.name)
+    if key and (cached := cache.get(key)) is not None:
+        return cached
 
-    def read(member: BundleFile) -> bytes | None:
-        key = _member_cache_key(token, repo, branch, member.name)
-        if key and (cached := cache.get(key)) is not None:
-            return cached
+    url = f"https://api.github.com/repos/{repo}/contents/.seeforce/{member.name}?ref={ref}"
+    resp = _get_contents(url, token)
 
-        url = f"https://api.github.com/repos/{repo}/contents/.seeforce/{member.name}?ref={branch}"
-        resp = _get_contents(url, token)
+    # No installation covers this repo, or the installation doesn't include it —
+    # it might still be a public repo, which GitHub serves without auth.
+    # ponytail: unauthenticated fallback shares this server's IP rate limit
+    # (60 req/h) across every user; swap in a low-privilege PAT if that bites.
+    if token and resp.status_code in (401, 403, 404):
+        resp = _get_contents(url, None)
 
-        # No installation covers this repo, or the installation doesn't include it —
-        # it might still be a public repo, which GitHub serves without auth.
-        # ponytail: unauthenticated fallback shares this server's IP rate limit
-        # (60 req/h) across every user; swap in a low-privilege PAT if that bites.
-        if token and resp.status_code in (401, 403, 404):
-            resp = _get_contents(url, None)
-
-        if resp.status_code == 404:
-            if not member.required:
-                return None
+    if resp.status_code == 404:
+        if not member.required:
+            return None
+        raise ValueError(
+            f"No .seeforce/{member.name} found in {repo}@{ref}, or {repo} is private "
+            "and not accessible. Either run 'just scan' in that repo, or check that this "
+            "repo is included in your GitHub App installation."
+        )
+    if resp.status_code == 401:
+        raise ValueError("GitHub App installation token expired or invalid. Reinstall the GitHub App.")
+    if resp.status_code == 403:
+        # NOTE: an exhausted anonymous quota is also a 403, and blaming permissions sends people hunting in GitHub.
+        if resp.headers.get("x-ratelimit-remaining") == "0":
             raise ValueError(
-                f"No .seeforce/{member.name} found in {repo}@{branch}, or {repo} is private "
-                "and not accessible. Either run 'just scan' in that repo, or check that this "
-                "repo is included in your GitHub App installation."
+                "GitHub's rate limit for this server is exhausted. Log out and back in to "
+                "reconnect your GitHub App installation, which raises the limit, then retry."
             )
-        if resp.status_code == 401:
-            raise ValueError("GitHub App installation token expired or invalid. Reinstall the GitHub App.")
-        if resp.status_code == 403:
-            # NOTE: an exhausted anonymous quota is also a 403, and blaming permissions sends people hunting in GitHub.
-            if resp.headers.get("x-ratelimit-remaining") == "0":
-                raise ValueError(
-                    "GitHub's rate limit for this server is exhausted. Log out and back in to "
-                    "reconnect your GitHub App installation, which raises the limit, then retry."
-                )
-            raise ValueError(
-                f"Access denied to {repo}. Make sure this repo is included in your GitHub App installation."
-            )
-        if not resp.ok:
-            raise ValueError(f"GitHub API error {resp.status_code} reading .seeforce/{member.name}.")
+        raise ValueError(
+            f"Access denied to {repo}. Make sure this repo is included in your GitHub App installation."
+        )
+    if not resp.ok:
+        raise ValueError(f"GitHub API error {resp.status_code} reading .seeforce/{member.name}.")
 
-        if key:
-            cache.set(key, resp.content, _BUNDLE_TTL)
-        return resp.content
+    try:
+        value = resp.json()
+    except json.JSONDecodeError:
+        raise ValueError(f".seeforce/{member.name} is not valid JSON.")
+    if key:
+        cache.set(key, value, _BUNDLE_TTL)
+    return value
 
-    return fetch_bundle(read)
+
+def _fetch_bundle(token: str | None, repo: str, ref: str) -> dict[str, dict]:
+    """Read the whole .seeforce bundle from a repo at one ref, one request per contract member."""
+    return fetch_bundle(lambda member: _read_member(token, repo, ref, member))
+
+
+def _fetch_workspace_json(token: str | None, repo: str, ref: str) -> dict:
+    """Just the model, for the delta view, which diffs two workspaces and needs no other member."""
+    return decode_member(WORKSPACE.name, _read_member(token, repo, ref, WORKSPACE))
 
 
 @api_view(["POST"])

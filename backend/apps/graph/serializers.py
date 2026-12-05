@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .bundle import MAX_ZIP_BYTES
 from .models import ProjectMap
 
 
@@ -41,13 +42,13 @@ def public_catalogue(features_json) -> dict:
 
 
 class ProjectMapUploadSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=255)
-    workspace = serializers.JSONField()
-    features = serializers.JSONField(required=False, allow_null=True)
+    """A multipart upload of a zipped .seeforce folder; the name defaults to the one workspace.json carries."""
+    bundle = serializers.FileField()
+    name = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
-    def validate_workspace(self, value):
-        if not isinstance(value, dict):
-            raise serializers.ValidationError("workspace must be a JSON object")
+    def validate_bundle(self, value):
+        if value.size > MAX_ZIP_BYTES:
+            raise serializers.ValidationError(f"The zip is larger than {MAX_ZIP_BYTES // 1024 // 1024} MB.")
         return value
 
 

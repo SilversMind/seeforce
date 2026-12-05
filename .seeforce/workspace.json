@@ -58,10 +58,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 149
+                "loc": 150
               }
             ],
-            "loc": 413
+            "loc": 414
           },
           {
             "id": "seeforce-backend",
@@ -122,7 +122,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 142
+                "loc": 146
               },
               {
                 "id": "seeforce-backend-delta-presenter",
@@ -150,7 +150,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 335
+                "loc": 336
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -198,7 +198,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 71
+                "loc": 72
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -218,7 +218,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 363
+                "loc": 364
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -434,12 +434,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 214
+                "loc": 223
               },
               {
                 "id": "seeforce-backend-edit-api",
                 "name": "Edit API",
-                "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Serves the rendered graph for a given C4 level\n- Serves the stored feature catalogue on the project payload",
+                "description": "- Saves user edits on a project map:\n  - Node description overlays\n  - Edge label overlays\n  - Lexicon entries\n- Serves project CRUD\n- Creates a project from an uploaded zip of a .seeforce folder\n- Serves the rendered graph for a given C4 level\n- Serves the stored feature catalogue on the project payload",
                 "short_desc": "Saves user edits and serves projects, graph views and features",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/graph.py",
@@ -454,6 +454,14 @@
                     "tags": "Relationship"
                   },
                   {
+                    "id": "rel-seeforce-backend-edit-api-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "hands it the uploaded zip to decode and turn into a ProjectMap",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
                     "id": "rel-seeforce-backend-edit-api-seeforce-backend-graph-transformer",
                     "destinationId": "seeforce-backend-graph-transformer",
                     "description": "converts the requested project's workspace.json into ReactFlow nodes/edges for the view endpoint",
@@ -462,7 +470,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 184
+                "loc": 204
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -493,7 +501,7 @@
                 "loc": 165
               }
             ],
-            "loc": 2397
+            "loc": 2430
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1073,7 +1081,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 741
+                "loc": 738
               },
               {
                 "id": "seeforce-frontend-shared-map",
@@ -1156,7 +1164,7 @@
                 "loc": 382
               }
             ],
-            "loc": 4192
+            "loc": 4189
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1256,7 +1264,7 @@
             "loc": 1860
           }
         ],
-        "loc": 10100
+        "loc": 10131
       },
       {
         "id": "github",

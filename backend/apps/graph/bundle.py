@@ -43,17 +43,31 @@ BUNDLE = (
     BundleFile("project.json", required=False, field=None),
 )
 BUNDLE_NAMES = {member.name for member in BUNDLE}
+WORKSPACE = BUNDLE[0]
 
 
 def fetch_bundle(getter) -> dict[str, dict]:
-    """Decode the contract's members from a `BundleFile -> bytes | None` getter, None meaning absent."""
+    """Decode the contract's members from a `BundleFile -> bytes | dict | None` getter, None meaning absent."""
     files = {}
     for member in BUNDLE:
         raw = getter(member)
         if raw is not None:
-            files[member.name] = _decode(member.name, raw)
+            files[member.name] = decode_member(member.name, raw)
     _require_members(files)
     return files
+
+
+def decode_member(name: str, raw: bytes | str | dict) -> dict:
+    """Validate one member, parsing it first when the source handed over raw bytes rather than parsed JSON."""
+    value = raw
+    if isinstance(raw, (bytes, str)):
+        try:
+            value = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise BundleError(f".seeforce/{name} is not valid JSON.")
+    if not isinstance(value, dict):
+        raise BundleError(f".seeforce/{name} is not a JSON object.")
+    return value
 
 
 def read_bundle_from_zip(fileobj) -> dict[str, dict]:
@@ -81,7 +95,7 @@ def read_bundle_from_zip(fileobj) -> dict[str, dict]:
             total += len(raw)
             if total > MAX_TOTAL_BYTES:
                 raise BundleError(f"The zip's contents exceed {MAX_TOTAL_BYTES // 1024 // 1024} MB uncompressed.")
-            files[name] = _decode(name, raw)
+            files[name] = decode_member(name, raw)
     _require_members(files)
     return files
 
@@ -133,16 +147,6 @@ def _contract_name(info: zipfile.ZipInfo) -> str | None:
     if path.is_absolute() or ".." in path.parts or path.name not in BUNDLE_NAMES:
         return None
     return path.name if str(path.parent) in (".", ".seeforce") else None
-
-
-def _decode(name: str, raw: bytes) -> dict:
-    try:
-        value = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        raise BundleError(f".seeforce/{name} is not valid JSON.")
-    if not isinstance(value, dict):
-        raise BundleError(f".seeforce/{name} is not a JSON object.")
-    return value
 
 
 def _require_members(files: dict[str, dict]) -> None:
