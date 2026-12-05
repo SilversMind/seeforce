@@ -1058,7 +1058,7 @@
               {
                 "id": "seeforce-frontend-project-library",
                 "name": "Project Library",
-                "description": "- Lists owned and shared projects\n- Creates a project from an uploaded workspace.json or a GitHub import\n- Renames, deletes, re-syncs and links projects to repos\n- Prompts the GitHub App install",
+                "description": "- Lists owned and shared projects\n- Creates a project from an uploaded .seeforce zip or a GitHub import\n- Renames, deletes, re-syncs and links projects to repos\n- Prompts the GitHub App install",
                 "short_desc": "Lists projects and is where upload or GitHub import creates one",
                 "technology": "React",
                 "source_file": "frontend/src/pages/HomePage.tsx",
