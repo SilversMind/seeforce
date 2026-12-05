@@ -211,13 +211,13 @@ export interface ReactFlowData {
   summary?: ComparisonSummary;
 }
 
-export async function uploadProjectMap(name: string, workspace: unknown): Promise<ProjectMapMeta> {
-  const res = await fetch("/api/graph/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, workspace }),
-  });
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+/** Uploads a zip of a .seeforce folder; the backend decodes it and names the project after workspace.json. */
+export async function uploadProjectMap(bundle: File, name?: string): Promise<ProjectMapMeta> {
+  const body = new FormData();
+  body.append("bundle", bundle);
+  if (name) body.append("name", name);
+  const res = await fetch("/api/graph/", { method: "POST", body });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Upload failed: ${res.status}`);
   return res.json();
 }
 

@@ -125,9 +125,10 @@ class ImportFromGitHubTest(TestCase):
         # Installation exists but for a different account than this repo's
         # owner — first (authenticated) call 404s, retry unauthenticated succeeds.
         self._make_token()
-        # The optional catalogue is fetched after the workspace and 404s here, so four calls.
+        # Each optional member is fetched after the workspace and 404s here, twice over (auth then anonymous).
         mock_get.side_effect = [
             _mock_github_404(), _mock_github_ok(),
+            _mock_github_404(), _mock_github_404(),
             _mock_github_404(), _mock_github_404(),
         ]
         resp = self._post({"repo": "someoneelse/public-repo"})
@@ -429,7 +430,7 @@ class ImportStoresCatalogueTest(TestCase):
 
     @patch("apps.graph.views.github_import.http_requests.get")
     def test_catalogue_is_stored_from_the_same_commit_as_the_model(self, mock_get):
-        mock_get.side_effect = [_mock_github_ok(), _mock_github_ok(SAMPLE_CATALOGUE)]
+        mock_get.side_effect = [_mock_github_ok(), _mock_github_ok(SAMPLE_CATALOGUE), _mock_github_404()]
         resp = self.client.post(
             "/api/graph/import/github/",
             data=json.dumps({"repo": "owner/repo"}),
@@ -442,7 +443,7 @@ class ImportStoresCatalogueTest(TestCase):
 
     @patch("apps.graph.views.github_import.http_requests.get")
     def test_a_missing_catalogue_stores_null_rather_than_failing_the_import(self, mock_get):
-        mock_get.side_effect = [_mock_github_ok(), _mock_github_404()]
+        mock_get.side_effect = [_mock_github_ok(), _mock_github_404(), _mock_github_404()]
         resp = self.client.post(
             "/api/graph/import/github/",
             data=json.dumps({"repo": "owner/repo"}),
