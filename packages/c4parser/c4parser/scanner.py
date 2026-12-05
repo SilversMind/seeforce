@@ -216,7 +216,9 @@ def _source_files(root_path: str, exts: set[str], excl: set[str]):
 
 
 class _GitRoots:
-    """Caches `git rev-parse --show-toplevel` per directory."""
+    """Caches `git rev-parse --show-toplevel` per directory, asking git without its own environment.
+    NOTE: git exports GIT_DIR to every hook, and it makes rev-parse answer with the cwd, collapsing every path to a bare filename.
+    """
 
     def __init__(self) -> None:
         self._cache: dict[str, str | None] = {}
@@ -227,6 +229,7 @@ class _GitRoots:
                 result = subprocess.run(
                     ["git", "rev-parse", "--show-toplevel"],
                     cwd=dirpath, capture_output=True, text=True, timeout=5, check=False,
+                    env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
                 )
                 self._cache[dirpath] = result.stdout.strip() if result.returncode == 0 else None
             except Exception:
