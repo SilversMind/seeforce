@@ -35,3 +35,6 @@ specs/
 .env
 .env.local
 .neon
+
+# built by `seeforce bundle`, uploaded rather than committed
+.seeforce.zip

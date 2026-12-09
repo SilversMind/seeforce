@@ -506,7 +506,7 @@
           {
             "id": "seeforce-seeforce-cli",
             "name": "SeeForce CLI",
-            "description": "- Logs in to SeeForce\n- Scans a repo's annotations into workspace.json\n- Compares workspaces across revisions and checks the feature catalogue\n- Starts an annotation pass in the user's AI assistant\n- Installs the MCP server and the drift-sync tooling (Stop hook, skill, CLAUDE.md rule)",
+            "description": "- Logs in to SeeForce\n- Scans a repo's annotations into workspace.json\n- Packs .seeforce/ into the zip the upload screen expects\n- Compares workspaces across revisions and checks the feature catalogue\n- Starts an annotation pass in the user's AI assistant\n- Installs the MCP server and the drift-sync tooling (Stop hook, skill, CLAUDE.md rule)",
             "short_desc": "Logs in, scans repos and installs the drift-sync tooling",
             "technology": "Python / Click",
             "source_file": "cli/seeforce_cli/main.py",
@@ -555,6 +555,17 @@
                   }
                 ],
                 "loc": 25
+              },
+              {
+                "id": "seeforce-seeforce-cli-bundle-command",
+                "name": "Bundle Command",
+                "description": "- Runs `seeforce bundle` over a scanned repo\n- Writes the .seeforce.zip the upload screen expects, holding only the contract's members\n- Refuses without .seeforce/workspace.json, telling you to scan first\n- Reports the optional members it left out, the feature catalogue included",
+                "short_desc": "Packs .seeforce/ into the zip the upload screen expects",
+                "technology": "",
+                "source_file": "cli/seeforce_cli/commands/bundle.py",
+                "tags": "Element,Component",
+                "relationships": [],
+                "loc": 39
               },
               {
                 "id": "seeforce-seeforce-cli-delta-command",
@@ -673,7 +684,7 @@
                 "loc": 86
               }
             ],
-            "loc": 619
+            "loc": 661
           },
           {
             "id": "seeforce-mcp-server",
@@ -1264,7 +1275,7 @@
             "loc": 1860
           }
         ],
-        "loc": 10131
+        "loc": 10173
       },
       {
         "id": "github",
