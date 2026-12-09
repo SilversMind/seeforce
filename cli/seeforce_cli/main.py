@@ -6,6 +6,7 @@ technology: Python / Click
 description: |
   - Logs in to SeeForce
   - Scans a repo's annotations into workspace.json
+  - Packs .seeforce/ into the zip the upload screen expects
   - Compares workspaces across revisions and checks the feature catalogue
   - Starts an annotation pass in the user's AI assistant
   - Installs the MCP server and the drift-sync tooling (Stop hook, skill, CLAUDE.md rule)
@@ -24,6 +25,7 @@ uses:
 import click
 
 from seeforce_cli.commands.annotate import annotate
+from seeforce_cli.commands.bundle import bundle
 from seeforce_cli.commands.delta import delta
 from seeforce_cli.commands.features import features
 from seeforce_cli.commands.login import login
@@ -43,3 +45,4 @@ cli.add_command(mcp)
 cli.add_command(annotate)
 cli.add_command(delta)
 cli.add_command(features)
+cli.add_command(bundle)
