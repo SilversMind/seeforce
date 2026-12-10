@@ -21,6 +21,7 @@ uses:
   short_desc: "mounts the change list, selects nodes"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { nodeFocusKey } from "../../lib/featureFocus";
 import useSWR, { mutate } from "swr";
 import {
   ReactFlow,
@@ -75,10 +76,10 @@ type SidebarTarget =
   | { kind: "node"; node: RFNode }
   | { kind: "edge"; edge: RFEdge };
 
-export function C4Graph() {
+export function C4Graph({ focus }: { focus?: Set<string> } = {}) {
   return (
     <ReactFlowProvider>
-      <C4GraphInner />
+      <C4GraphInner focus={focus} />
     </ReactFlowProvider>
   );
 }
@@ -88,7 +89,7 @@ export function C4Graph() {
  * ReactFlowProvider ancestor — the <ReactFlow> element's own provider
  * doesn't exist yet when a sibling's hooks run.
  */
-function C4GraphInner() {
+function C4GraphInner({ focus }: { focus?: Set<string> }) {
   const viewState = useViewStore();
   const {
     drillToC2,
@@ -329,11 +330,16 @@ function C4GraphInner() {
   }, [nodes]);
 
   const displayNodes = useMemo(() => {
-    if (activeTags.size === 0) return nodes;
-    return nodes.filter((n) =>
-      (n.data.tags as string[] | undefined)?.some((t) => activeTags.has(t)) ?? false
-    );
-  }, [nodes, activeTags]);
+    const kept = activeTags.size === 0
+      ? nodes
+      : nodes.filter((n) => (n.data.tags as string[] | undefined)?.some((t) => activeTags.has(t)) ?? false);
+    if (!focus?.size) return kept;
+    return kept.map((n) => {
+      const lit = focus.has(nodeFocusKey(n.data as Record<string, unknown>));
+      const existing = (n as { className?: string }).className ?? "";
+      return { ...n, className: `${existing} ${lit ? "c4-focus-on" : "c4-focus-off"}`.trim() };
+    });
+  }, [nodes, activeTags, focus]);
 
   const displayEdges = useMemo(() => {
     if (activeTags.size === 0) return edges;

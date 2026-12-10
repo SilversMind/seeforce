@@ -6,23 +6,30 @@ technology: React
 description: |
   - Hosts the graph canvas for one project
   - Keeps the current C4 level and drill-down target
+  - Keeps which catalogue feature is selected, and resolves the elements it lights
   - Resolves the project's GitHub repo and branch for source links
   - Mints, copies and revokes share links
 short_desc: Per-project screen — hosts the graph, share modal, and current C4 level
 uses:
-- Architecture Visualizer: "embeds the graph canvas for the level currently selected in the view store"
+- Architecture Visualizer:
+  - "embeds the graph canvas for the level currently selected in the view store"
+  - "passes the elements the selected feature lights, so the rest of the view recedes"
+  short_desc: "embeds the canvas, passes the lit elements"
+- Feature List: "hands it the catalogue and takes back the feature the reader selected"
 - API Client:
   - "reads the repo and branch for source links"
   - "mints, reads and revokes the share token"
   short_desc: "reads source links, manages share token"
   technology: REST
 */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
 import { useViewStore } from "../store/viewStore";
 import { C4Graph } from "../components/Graph/C4Graph";
-import { getShareToken, createShareToken, revokeShareToken, fetchProjectMap } from "../services/api";
+import { FeaturePanel } from "../components/Graph/FeaturePanel";
+import { focusKeys } from "../lib/featureFocus";
+import { getShareToken, createShareToken, revokeShareToken, fetchProjectMap, type CatalogueFeature } from "../services/api";
 import { BrandMark } from "../components/BrandMark";
 
 function ShareModal({ projectMapId, onClose }: { projectMapId: number; onClose: () => void }) {
@@ -112,10 +119,14 @@ export function GraphView() {
   const githubBranch = useViewStore((s) => s.githubBranch);
   const [shareOpen, setShareOpen] = useState(false);
 
+  const [feature, setFeature] = useState<CatalogueFeature | null>(null);
+
   const { data: meta } = useSWR(
     !isNaN(projectMapId) ? [projectMapId] : null,
     ([projectMapId]) => fetchProjectMap(projectMapId),
   );
+
+  const focus = useMemo(() => focusKeys(feature, meta), [feature, meta]);
 
   useEffect(() => {
     if (isNaN(projectMapId)) {
@@ -186,22 +197,6 @@ export function GraphView() {
         >
           ← Projects
         </button>
-        {(meta?.features?.categories?.length ?? 0) > 0 && (
-          <button
-            onClick={() => navigate(`/project/${projectMapId}/features`)}
-            style={{
-              background: "#1e293b",
-              color: "#94a3b8",
-              border: "1px solid #334155",
-              borderRadius: 6,
-              padding: "4px 12px",
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
-            Features
-          </button>
-        )}
         <button
           onClick={() => setShareOpen(true)}
           style={{
@@ -217,8 +212,13 @@ export function GraphView() {
           Share
         </button>
       </header>
-      <div style={{ flex: 1 }}>
-        <C4Graph />
+      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+        {meta?.features && (
+          <FeaturePanel catalogue={meta.features} active={feature} onSelect={setFeature} />
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <C4Graph focus={focus} />
+        </div>
       </div>
       {shareOpen && <ShareModal projectMapId={projectMapId} onClose={() => setShareOpen(false)} />}
     </div>
