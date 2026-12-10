@@ -839,7 +839,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 521
+                "loc": 531
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -1108,7 +1108,7 @@
                 "loc": 382
               }
             ],
-            "loc": 4169
+            "loc": 4179
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1219,7 +1219,7 @@
             "loc": 1875
           }
         ],
-        "loc": 10003
+        "loc": 10013
       },
       {
         "id": "github",
