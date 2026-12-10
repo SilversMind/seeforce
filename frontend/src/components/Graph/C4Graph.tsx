@@ -9,13 +9,19 @@ description: |
   - Shows the selected pull request's changes on the canvas
 short_desc: Renders the graph and handles drill-down between C1/C2/C3 views
 uses:
+- API Client: "loads the project's lexicon entries and tag list for the canvas"
+  technology: REST
 - Node manager: "Renders C4 element nodes in the ReactFlow canvas"
 - Edge manager: "Renders directional relationship edges between nodes"
 - Overlay Editor: "opens the detail/edit panel for the clicked node or edge"
 - Comparison Selector: "mounts the control that picks which merge request the canvas is showing"
-- Change List: "mounts the comparison's change list and selects the node an item names"
+- Change List:
+  - "mounts the comparison's change list"
+  - "selects the node an item names"
+  short_desc: "mounts the change list, selects nodes"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { nodeFocusKey } from "../../lib/featureFocus";
 import useSWR, { mutate } from "swr";
 import {
   ReactFlow,
@@ -70,10 +76,10 @@ type SidebarTarget =
   | { kind: "node"; node: RFNode }
   | { kind: "edge"; edge: RFEdge };
 
-export function C4Graph() {
+export function C4Graph({ focus }: { focus?: Set<string> } = {}) {
   return (
     <ReactFlowProvider>
-      <C4GraphInner />
+      <C4GraphInner focus={focus} />
     </ReactFlowProvider>
   );
 }
@@ -83,7 +89,7 @@ export function C4Graph() {
  * ReactFlowProvider ancestor — the <ReactFlow> element's own provider
  * doesn't exist yet when a sibling's hooks run.
  */
-function C4GraphInner() {
+function C4GraphInner({ focus }: { focus?: Set<string> }) {
   const viewState = useViewStore();
   const {
     drillToC2,
@@ -324,11 +330,26 @@ function C4GraphInner() {
   }, [nodes]);
 
   const displayNodes = useMemo(() => {
-    if (activeTags.size === 0) return nodes;
-    return nodes.filter((n) =>
-      (n.data.tags as string[] | undefined)?.some((t) => activeTags.has(t)) ?? false
+    const kept = activeTags.size === 0
+      ? nodes
+      : nodes.filter((n) => (n.data.tags as string[] | undefined)?.some((t) => activeTags.has(t)) ?? false);
+    if (!focus?.size) return kept;
+    const lit = new Set(kept.filter((n) => focus.has(nodeFocusKey(n.data as Record<string, unknown>))).map((n) => n.id));
+    // NOTE: a feature names components, never the world outside, so an external or person a lit element talks to is lit with it.
+    const outside = new Set(
+      kept
+        .filter((n) => ["external", "person"].includes((n.data.overlay_key as { node_type?: string } | undefined)?.node_type ?? ""))
+        .map((n) => n.id),
     );
-  }, [nodes, activeTags]);
+    for (const edge of edges) {
+      if (outside.has(edge.source) && lit.has(edge.target)) lit.add(edge.source);
+      if (outside.has(edge.target) && lit.has(edge.source)) lit.add(edge.target);
+    }
+    return kept.map((n) => {
+      const existing = (n as { className?: string }).className ?? "";
+      return { ...n, className: `${existing} ${lit.has(n.id) ? "c4-focus-on" : "c4-focus-off"}`.trim() };
+    });
+  }, [nodes, edges, activeTags, focus]);
 
   const displayEdges = useMemo(() => {
     if (activeTags.size === 0) return edges;

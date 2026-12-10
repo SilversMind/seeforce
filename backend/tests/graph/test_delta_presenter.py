@@ -386,3 +386,40 @@ def test_a_relation_endpoint_is_marked_so_the_rollup_does_not_dead_end():
     assert target["relation_changed"] is True
     assert target["self_changed"] is False
     assert target["contains_changes"] is False
+
+
+# --- a changed relation only badges the views that draw it -------------------
+
+_CROSS_BASE = _ws([
+    _container("API Backend", "shop-api", [_component("Payment Service", "shop-api-payment", "api/payment.py")]),
+    _container("Web App", "shop-web", [
+        _component("Overlay Editor", "shop-web-overlay", "web/overlay.ts",
+                   relationships=[{"id": "r2", "destinationId": "shop-api-payment", "description": "calls"}]),
+    ]),
+])
+_CROSS_HEAD = _ws([
+    _container("API Backend", "shop-api", [_component("Payment Service", "shop-api-payment", "api/payment.py")]),
+    _container("Web App", "shop-web", [
+        _component("Overlay Editor", "shop-web-overlay", "web/overlay.ts",
+                   relationships=[{"id": "r2", "destinationId": "shop-api-payment", "description": "now settles"}]),
+    ]),
+])
+
+
+def test_a_relation_changed_outside_the_view_leaves_its_endpoint_unmarked():
+    """The Web App's edge is not drawn in the API Backend's view, so nothing there may claim it changed."""
+    target = _delta(_decorate(_CROSS_BASE, _CROSS_HEAD, "C3", container="shop-api"), "shop-api-payment")
+    assert target["relation_changed"] is False
+    assert target["state"] == "unchanged"
+
+
+def test_the_view_that_draws_the_changed_relation_marks_both_its_ends():
+    result = _decorate(_CROSS_BASE, _CROSS_HEAD, "C3", container="shop-web")
+    assert _delta(result, "shop-web-overlay")["relation_changed"] is True
+    assert _delta(result, "shop-api-payment")["relation_changed"] is True
+
+
+def test_the_containers_of_a_changed_relation_stay_marked_one_level_up():
+    result = _decorate(_CROSS_BASE, _CROSS_HEAD, "C2", system="shop")
+    assert _delta(result, "shop-web")["relation_changed"] is True
+    assert _delta(result, "shop-api")["relation_changed"] is True

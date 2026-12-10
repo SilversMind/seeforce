@@ -1,9 +1,69 @@
+/*
+@c3:component
+name: API Client
+container: Frontend
+technology: TypeScript
+description: |
+  - Makes every HTTP call of the frontend:
+    - Projects, overlays, lexicon and tags
+    - Delta views
+    - GitHub import, sync and link
+    - Sharing
+  - Builds the share and view URLs of the read-only pages
+short_desc: The frontend's only HTTP surface onto the backend
+uses:
+- Edit API:
+  - "reads and writes projects"
+  - "reads and writes overlays, lexicon entries and tags"
+  - "fetches the rendered view for a level"
+  short_desc: "manages projects and edits, fetches views"
+  technology: REST
+- Auth API:
+  - "reads the signed-in user"
+  - "ends the session"
+  short_desc: "reads the user, signs out"
+  technology: REST
+- Delta View API:
+  - "lists the linked repository's open pull requests"
+  - "fetches the decorated delta view"
+  short_desc: "lists pull requests, fetches the delta view"
+  technology: REST
+- GitHub Import:
+  - "imports a repository"
+  - "re-syncs a project"
+  - "links an existing project to a repository"
+  short_desc: "imports, re-syncs and links repositories"
+  technology: REST
+- Sharing API:
+  - "mints, reads and revokes a share token"
+  - "reads a shared project through a token"
+  short_desc: "manages share tokens, reads shared projects"
+  technology: REST
+*/
 export interface AuthUser {
   id: number;
   username: string;
   avatar_url: string;
   github_app_installed: boolean;
   github_app_install_url: string | null;
+}
+
+export interface CatalogueFeature {
+  id: string;
+  name: string;
+  intent: string;
+  kind: "capability" | "prerequisite";
+  components: string[];
+  reviewed: boolean;
+}
+
+export interface CatalogueCategory {
+  name: string;
+  features: CatalogueFeature[];
+}
+
+export interface Catalogue {
+  categories: CatalogueCategory[];
 }
 
 export interface ProjectMapMeta {
@@ -17,6 +77,8 @@ export interface ProjectMapMeta {
   last_synced_at?: string | null;
   shared?: boolean;
   owner_username?: string;
+  features?: Catalogue;
+  source_json?: { model?: { softwareSystems?: { name: string; containers?: { name: string }[] }[] } };
 }
 
 export async function fetchProjectMap(id: number): Promise<ProjectMapMeta> {
@@ -150,13 +212,13 @@ export interface ReactFlowData {
   summary?: ComparisonSummary;
 }
 
-export async function uploadProjectMap(name: string, workspace: unknown): Promise<ProjectMapMeta> {
-  const res = await fetch("/api/graph/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, workspace }),
-  });
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+/** Uploads a zip of a .seeforce folder; the backend decodes it and names the project after workspace.json. */
+export async function uploadProjectMap(bundle: File, name?: string): Promise<ProjectMapMeta> {
+  const body = new FormData();
+  body.append("bundle", bundle);
+  if (name) body.append("name", name);
+  const res = await fetch("/api/graph/", { method: "POST", body });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Upload failed: ${res.status}`);
   return res.json();
 }
 

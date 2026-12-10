@@ -11,7 +11,7 @@ short_desc: Records the user's reachable GitHub App installations at login
 uses:
   - GitHub: "Lists the installations the user can access via GET /user/installations"
     technology: HTTPS
-  - Database: "upserts one GitHubAppInstallation row per installation the user can access"
+  - Database/Database: "upserts one GitHubAppInstallation row per installation the user can access"
 """
 
 import logging

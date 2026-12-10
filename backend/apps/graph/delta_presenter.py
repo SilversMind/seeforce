@@ -113,10 +113,9 @@ def _endpoint(path: str, by_path: dict[tuple[str, str], dict]) -> dict | None:
     return None
 
 
-def _rollups(delta: Delta, own: dict[tuple[str, str], dict], by_path: dict[tuple[str, str], dict]) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
-    """The elements enclosing a change through containment, and those a changed relation touches."""
+def _rollups(delta: Delta, own: dict[tuple[str, str], dict], by_path: dict[tuple[str, str], dict]) -> set[tuple[str, str]]:
+    """The elements enclosing a change through containment, whether the change is an element or a relation."""
     encloses: set[tuple[str, str]] = set()
-    endpoints: set[tuple[str, str]] = set()
 
     def climb(kind: str, path: str) -> None:
         info = by_path.get((kind, path))
@@ -130,10 +129,33 @@ def _rollups(delta: Delta, own: dict[tuple[str, str], dict], by_path: dict[tuple
     for edge in (*delta.edges_added, *delta.edges_removed, *delta.edges_changed):
         for path in (edge.source_path, edge.dest_path):
             if (info := _endpoint(path, by_path)) is not None:
-                # NOTE: the endpoint itself is marked too, or a container's rollup dead-ends with nothing explaining it inside.
-                endpoints.add((info["kind"], info["path"]))
                 climb(info["kind"], info["path"])
-    return encloses, endpoints
+    return encloses
+
+
+def _drawn_stand_in(path: str, by_path: dict[tuple[str, str], dict], drawn: set[str]) -> tuple[str, str] | None:
+    """The endpoint itself when this view draws it, else the ancestor the view draws in its place."""
+    info = _endpoint(path, by_path)
+    if info is None:
+        return None
+    if info["path"] in drawn:
+        return info["kind"], info["path"]
+    for kind, ancestor in zip(_ANCESTOR_KINDS.get(info["kind"], ()), info["ancestors"]):
+        if ancestor in drawn:
+            return kind, ancestor
+    return None
+
+
+def _relation_endpoints(delta: Delta, by_path: dict[tuple[str, str], dict], drawn: set[str]) -> set[tuple[str, str]]:
+    """The elements a changed relation touches, counting only the relations this view actually draws."""
+    marked: set[tuple[str, str]] = set()
+    for edge in (*delta.edges_added, *delta.edges_removed, *delta.edges_changed):
+        ends = [_drawn_stand_in(p, by_path, drawn) for p in (edge.source_path, edge.dest_path)]
+        # NOTE: two ends standing in for the same node means the relation runs inside it, so the view draws no edge to explain a badge.
+        if None in ends or ends[0] == ends[1]:
+            continue
+        marked.update(ends)
+    return marked
 
 
 def _ghost_node(element: Element, node_type: str, declared_parent: str | None, state: dict) -> dict:
@@ -289,7 +311,7 @@ def decorate(
     base_paths = element_paths(base_ws.get("model", {}))
     own = _own_states(delta)
     by_path = _by_path(head_paths, base_paths)
-    encloses, endpoints = _rollups(delta, own, by_path)
+    encloses = _rollups(delta, own, by_path)
 
     target = container if level == "C3" else system
     # A removed container has no head view, so its own level is rendered from the base and reads as removed.
@@ -300,7 +322,18 @@ def decorate(
     if not gone:
         _replace_placeholders(view["nodes"], delta, source_paths, base_paths, own)
 
-    for node in view["nodes"]:
+    drawn_nodes = list(view["nodes"])
+    present = {n["id"] for n in view["nodes"]}
+    if not gone:
+        view["nodes"].extend(_ghosts(delta, level, target, head_paths, base_paths, own, present))
+
+    node_paths = {
+        n["id"]: (source_paths.get(n["id"]) or base_paths.get(n["id"]) or {}).get("path", "")
+        for n in view["nodes"]
+    }
+    endpoints = _relation_endpoints(delta, by_path, set(node_paths.values()))
+
+    for node in drawn_nodes:
         info = source_paths.get(node["id"]) or base_paths.get(node["id"]) or {}
         key = (info.get("kind", ""), info.get("path", ""))
         state = dict(own.get(key, _UNCHANGED))
@@ -313,15 +346,6 @@ def decorate(
         if key in endpoints:
             state = {**state, "relation_changed": True}
         node["data"]["delta"] = state
-
-    present = {n["id"] for n in view["nodes"]}
-    if not gone:
-        view["nodes"].extend(_ghosts(delta, level, target, head_paths, base_paths, own, present))
-
-    node_paths = {
-        n["id"]: (source_paths.get(n["id"]) or base_paths.get(n["id"]) or {}).get("path", "")
-        for n in view["nodes"]
-    }
     edge_states = _edge_states(delta)
     for edge in view["edges"]:
         key = (node_paths.get(edge["source"], ""), node_paths.get(edge["target"], ""))

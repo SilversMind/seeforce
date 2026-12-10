@@ -1,7 +1,10 @@
+import io
 import json
+import zipfile
 
 from apps.graph.models import ProjectMap
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
 User = get_user_model()
@@ -18,17 +21,20 @@ SAMPLE_WORKSPACE = {
 }
 
 
+def _seeforce_zip() -> SimpleUploadedFile:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(".seeforce/workspace.json", json.dumps(SAMPLE_WORKSPACE))
+    return SimpleUploadedFile("seeforce.zip", buf.getvalue(), content_type="application/zip")
+
+
 class UploadProjectMapTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="testuser", password="pass")
         self.client.force_login(self.user)
 
     def test_upload_creates_workspace(self):
-        response = self.client.post(
-            "/api/graph/",
-            data=json.dumps({"name": "My Project", "workspace": SAMPLE_WORKSPACE}),
-            content_type="application/json",
-        )
+        response = self.client.post("/api/graph/", data={"bundle": _seeforce_zip(), "name": "My Project"})
         self.assertEqual(response.status_code, 201)
         data = response.json()
         self.assertIn("id", data)
@@ -36,41 +42,20 @@ class UploadProjectMapTest(TestCase):
         self.assertEqual(ProjectMap.objects.count(), 1)
 
     def test_upload_assigns_uploader_as_owner(self):
-        response = self.client.post(
-            "/api/graph/",
-            data=json.dumps({"name": "My Project", "workspace": SAMPLE_WORKSPACE}),
-            content_type="application/json",
-        )
+        response = self.client.post("/api/graph/", data={"bundle": _seeforce_zip()})
         self.assertEqual(response.status_code, 201)
         pm = ProjectMap.objects.first()
         self.assertEqual(pm.owner, self.user)
 
     def test_upload_unauthenticated_returns_401(self):
         self.client.logout()
-        response = self.client.post(
-            "/api/graph/",
-            data=json.dumps({"name": "My Project", "workspace": SAMPLE_WORKSPACE}),
-            content_type="application/json",
-        )
+        response = self.client.post("/api/graph/", data={"bundle": _seeforce_zip()})
         self.assertEqual(response.status_code, 401)
 
-    def test_upload_missing_workspace_returns_400(self):
-        response = self.client.post(
-            "/api/graph/",
-            data=json.dumps({"name": "Bad"}),
-            content_type="application/json",
-        )
+    def test_upload_missing_bundle_returns_400(self):
+        response = self.client.post("/api/graph/", data={"name": "Bad"})
         self.assertEqual(response.status_code, 400)
-
-    def test_upload_non_dict_workspace_returns_400(self):
-        for payload in ([1, 2, 3], 42, "workspace"):
-            response = self.client.post(
-                "/api/graph/",
-                data=json.dumps({"name": "Bad", "workspace": payload}),
-                content_type="application/json",
-            )
-            self.assertEqual(response.status_code, 400)
-            self.assertIn("workspace", response.json())
+        self.assertIn("bundle", response.json())
 
 
 class FetchProjectMapTest(TestCase):

@@ -201,3 +201,11 @@ def test_a_repo_with_no_catalogue_is_unchanged(tmp_path):
     result = CliRunner().invoke(cli, ["delta", "HEAD", "--path", str(root)])
     assert result.exit_code == 0, result.output
     assert "feature" not in result.output.lower()
+
+
+def test_a_feature_naming_a_component_this_change_adds_still_gets_a_verdict(tmp_path):
+    root = _repo(tmp_path, _ws_with("Importer"), _ws_with("Importer", "Viewer"))
+    _with_catalogue(root, _catalogue("Importer (Backend)", "Viewer (Backend)"))
+    result = CliRunner().invoke(cli, ["delta", "HEAD", "--path", str(root)])
+    assert result.exit_code == 0, result.output
+    assert "No feature lost a component." in result.output

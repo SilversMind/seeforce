@@ -5,14 +5,15 @@ container: Backend
 description: |
   - Imports, re-syncs and links a project to a GitHub repository
   - Picks the user's installation matching the repo owner, falling back to public access
-  - Stores the fetched .seeforce/workspace.json as a ProjectMap
+  - Reads every .seeforce bundle member from the same commit through the Contents API
   - Caches reads pinned to a commit for a day, keyed by token
+  - Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write
 short_desc: Imports, re-syncs, and links project architecture from GitHub
 uses:
-  - GitHub: "fetches .seeforce/workspace.json through the Contents API"
+  - GitHub: "fetches each .seeforce bundle member through the Contents API"
     technology: HTTPS
   - GitHub App Token Manager: "Requests the installation token before each Contents API call"
-  - Database: "creates or updates the ProjectMap row for the imported, synced, or linked repo"
+  - Bundle Ingest: "hands it the decoded bundle to create or update the ProjectMap row"
 """
 
 import hashlib
@@ -21,25 +22,25 @@ import re
 
 import requests as http_requests
 from django.core.cache import cache
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from ..models import ProjectMap, sync_lexicon_entries
+from ..bundle import WORKSPACE, BundleFile, decode_member, fetch_bundle, ingest_bundle
+from ..models import ProjectMap
 from ._permissions import _require_auth, _require_owner
 
 _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
-_WORKSPACE_TTL = 24 * 60 * 60
+_BUNDLE_TTL = 24 * 60 * 60
 
 
-def _workspace_cache_key(token: str | None, repo: str, ref: str) -> str | None:
-    """A cache key for an immutable ref read with this credential, or None when the ref can move."""
+def _member_cache_key(token: str | None, repo: str, ref: str, name: str) -> str | None:
+    """A cache key for one bundle member at an immutable ref read with this credential, or None when the ref can move."""
     # NOTE: keyed by the token, not just the repo, so a private repo one installation may read is never served to another.
     if not _COMMIT_SHA.match(ref):
         return None
     scope = hashlib.sha256((token or "public").encode()).hexdigest()[:16]
-    return f"gh:ws:{scope}:{repo}@{ref}"
+    return f"gh:bundle:{scope}:{repo}@{ref}:{name}"
 
 
 def _github_token(user, repo: str = ""):
@@ -72,13 +73,13 @@ def _get_contents(url: str, token: str | None, accept: str = "application/vnd.gi
         raise ValueError(f"Could not reach GitHub: {exc}")
 
 
-def _fetch_workspace_json(token: str | None, repo: str, branch: str) -> dict:
-    """Fetch .seeforce/workspace.json from a GitHub repo, raising ValueError with a user-facing message on any failure."""
-    key = _workspace_cache_key(token, repo, branch)
+def _read_member(token: str | None, repo: str, ref: str, member: BundleFile) -> dict | None:
+    """Read one bundle member from a repo at one ref; None when an optional member is absent."""
+    key = _member_cache_key(token, repo, ref, member.name)
     if key and (cached := cache.get(key)) is not None:
         return cached
 
-    url = f"https://api.github.com/repos/{repo}/contents/.seeforce/workspace.json?ref={branch}"
+    url = f"https://api.github.com/repos/{repo}/contents/.seeforce/{member.name}?ref={ref}"
     resp = _get_contents(url, token)
 
     # No installation covers this repo, or the installation doesn't include it —
@@ -89,8 +90,10 @@ def _fetch_workspace_json(token: str | None, repo: str, branch: str) -> dict:
         resp = _get_contents(url, None)
 
     if resp.status_code == 404:
+        if not member.required:
+            return None
         raise ValueError(
-            f"No .seeforce/workspace.json found in {repo}@{branch}, or {repo} is private "
+            f"No .seeforce/{member.name} found in {repo}@{ref}, or {repo} is private "
             "and not accessible. Either run 'just scan' in that repo, or check that this "
             "repo is included in your GitHub App installation."
         )
@@ -107,15 +110,25 @@ def _fetch_workspace_json(token: str | None, repo: str, branch: str) -> dict:
             f"Access denied to {repo}. Make sure this repo is included in your GitHub App installation."
         )
     if not resp.ok:
-        raise ValueError(f"GitHub API error {resp.status_code}.")
+        raise ValueError(f"GitHub API error {resp.status_code} reading .seeforce/{member.name}.")
 
     try:
-        workspace = resp.json()
+        value = resp.json()
     except json.JSONDecodeError:
-        raise ValueError(".seeforce/workspace.json is not valid JSON.")
+        raise ValueError(f".seeforce/{member.name} is not valid JSON.")
     if key:
-        cache.set(key, workspace, _WORKSPACE_TTL)
-    return workspace
+        cache.set(key, value, _BUNDLE_TTL)
+    return value
+
+
+def _fetch_bundle(token: str | None, repo: str, ref: str) -> dict[str, dict]:
+    """Read the whole .seeforce bundle from a repo at one ref, one request per contract member."""
+    return fetch_bundle(lambda member: _read_member(token, repo, ref, member))
+
+
+def _fetch_workspace_json(token: str | None, repo: str, ref: str) -> dict:
+    """Just the model, for the delta view, which diffs two workspaces and needs no other member."""
+    return decode_member(WORKSPACE.name, _read_member(token, repo, ref, WORKSPACE))
 
 
 @api_view(["POST"])
@@ -136,27 +149,17 @@ def import_from_github(request):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        workspace = _fetch_workspace_json(token, repo, branch)
+        files = _fetch_bundle(token, repo, branch)
     except ValueError as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-    project_id = f"github:{repo}"
-    # GitHub owner/repo are case-insensitive, so reuse a row that only differs in case.
-    existing = ProjectMap.objects.filter(project_id__iexact=project_id).first()
-    if existing:
-        project_id = existing.project_id
-    pm, created = ProjectMap.objects.update_or_create(
-        project_id=project_id,
-        defaults={
-            "name": name,
-            "source_json": workspace,
-            "owner": request.user,
-            "github_repo": repo,
-            "github_branch": branch,
-            "last_synced_at": timezone.now(),
-        },
+    pm, created = ingest_bundle(
+        files,
+        name=name,
+        owner=request.user,
+        project_id=f"github:{repo}",
+        github=(repo, branch),
     )
-    sync_lexicon_entries(pm, workspace)
 
     return Response(
         {"id": pm.id, "name": pm.name, "created": created},
@@ -202,17 +205,12 @@ def link_to_github(request, project_map_id):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        workspace = _fetch_workspace_json(token, repo, branch)
+        files = _fetch_bundle(token, repo, branch)
     except ValueError as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     pm.project_id = project_id
-    pm.github_repo = repo
-    pm.github_branch = branch
-    pm.source_json = workspace
-    pm.last_synced_at = timezone.now()
-    pm.save(update_fields=["project_id", "github_repo", "github_branch", "source_json", "last_synced_at", "updated_at"])
-    sync_lexicon_entries(pm, workspace)
+    ingest_bundle(files, github=(repo, branch), project_map=pm)
 
     return Response({"id": pm.id, "name": pm.name, "linked": True})
 
@@ -240,13 +238,10 @@ def sync_from_github(request, project_map_id):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        workspace = _fetch_workspace_json(token, pm.github_repo, pm.github_branch)
+        files = _fetch_bundle(token, pm.github_repo, pm.github_branch)
     except ValueError as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-    pm.source_json = workspace
-    pm.last_synced_at = timezone.now()
-    pm.save(update_fields=["source_json", "last_synced_at", "updated_at"])
-    sync_lexicon_entries(pm, workspace)
+    ingest_bundle(files, github=(pm.github_repo, pm.github_branch), project_map=pm)
 
     return Response({"id": pm.id, "name": pm.name, "synced": True, "last_synced_at": pm.last_synced_at})

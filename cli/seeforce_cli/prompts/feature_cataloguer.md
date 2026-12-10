@@ -40,9 +40,18 @@ only signal that separates your output from reviewed content.
 `reviewed_at` is settled. Append new candidates; leave the reviewed ones byte-identical. If a
 reviewed feature now looks wrong, say so to the user instead of changing it.
 
-**Anchor each feature on a real entry point.** Call `list_entry_points()` and put the ids a feature
-is reached through in its `entry_points`. A feature claiming no entry point is flagged for review,
-and the entry points nothing claims are where the features you have not written yet are.
+**Anchor each feature on a real entry point.** Read them out of the code — HTTP routes and router
+registrations, CLI commands, MCP tools, page routes — and put the ids a feature is reached through
+in its `entry_points`, as `http:`, `cli:`, `mcp:` or `page:` plus the route, command or tool name.
+Never write one you have not seen declared. A feature claiming no entry point is flagged for review,
+and the entry points no feature claims are where the features you have not written yet are.
+
+**One intention, every surface it is served on.** A feature reached through a CLI command and a
+page is one feature with both entry points, and its `components` list every component that serves
+it on either: the one that produces the data, the one that stores and serves it, the one that
+shows it, and the ones it travels through on the way — a shared HTTP client the browser calls
+the backend through serves the feature as surely as the screen does. Tracing a single entry
+point and stopping there is how a whole tier goes missing.
 
 ## The file
 

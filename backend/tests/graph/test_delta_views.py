@@ -184,11 +184,11 @@ class WorkspaceCacheTest(TestCase):
         assert reads.call_count == 2
 
     def test_the_cache_is_scoped_to_the_token_that_read_it(self):
-        from apps.graph.views.github_import import _workspace_cache_key
-        mine = _workspace_cache_key("tok-a", "acme/shop", "a" * 40)
-        theirs = _workspace_cache_key("tok-b", "acme/shop", "a" * 40)
+        from apps.graph.views.github_import import _member_cache_key
+        mine = _member_cache_key("tok-a", "acme/shop", "a" * 40, "workspace.json")
+        theirs = _member_cache_key("tok-b", "acme/shop", "a" * 40, "workspace.json")
         assert mine != theirs
 
     def test_a_branch_ref_is_never_cached_because_it_moves(self):
-        from apps.graph.views.github_import import _workspace_cache_key
-        assert _workspace_cache_key("tok", "acme/shop", "main") is None
+        from apps.graph.views.github_import import _member_cache_key
+        assert _member_cache_key("tok", "acme/shop", "main", "workspace.json") is None
