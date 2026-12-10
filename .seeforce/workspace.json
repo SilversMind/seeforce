@@ -1025,7 +1025,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 324
+                "loc": 261
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1053,7 +1053,35 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 804
+                "loc": 741
+              },
+              {
+                "id": "seeforce-frontend-shared-map",
+                "name": "Shared Map",
+                "description": "- Opens a project from a share token instead of a session\n- Hosts the read-only graph for a reader who owns no account",
+                "short_desc": "Read-only screen a share link opens",
+                "technology": "React",
+                "source_file": "frontend/src/pages/SharePage.tsx",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-frontend-shared-map-seeforce-frontend-api-client",
+                    "destinationId": "seeforce-frontend-api-client",
+                    "description": "reads the shared project behind the token",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-shared-map-seeforce-frontend-architecture-visualizer",
+                    "destinationId": "seeforce-frontend-architecture-visualizer",
+                    "description": "embeds the graph canvas for the token's project",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 139
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1108,7 +1136,7 @@
                 "loc": 382
               }
             ],
-            "loc": 4179
+            "loc": 4192
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1129,7 +1157,7 @@
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 578
+                "loc": 580
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1140,7 +1168,7 @@
                 "source_file": "packages/c4parser/c4parser/capabilities.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 110
+                "loc": 111
               },
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
@@ -1160,18 +1188,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 360
-              },
-              {
-                "id": "seeforce-annotation-parser-entry-point-discovery",
-                "name": "Entry Point Discovery",
-                "description": "- Lists every deterministic way into a repo:\n  - HTTP routes and REST collections\n  - CLI commands\n  - MCP tools\n  - Page routes\n- Counts one router registration as one entry point\n- Sorts the output so two runs agree byte for byte",
-                "short_desc": "Extracts a repo's routes, commands and tools as sorted entry points",
-                "technology": "Python / tree-sitter",
-                "source_file": "packages/c4parser/c4parser/entrypoints.py",
-                "tags": "Element,Component",
-                "relationships": [],
-                "loc": 24
+                "loc": 361
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
@@ -1191,7 +1208,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 166
+                "loc": 167
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1202,7 +1219,7 @@
                 "source_file": "packages/c4parser/c4parser/scanner.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 250
+                "loc": 252
               },
               {
                 "id": "seeforce-annotation-parser-static-facts-extractor",
@@ -1216,10 +1233,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1875
+            "loc": 1860
           }
         ],
-        "loc": 10015
+        "loc": 10013
       },
       {
         "id": "github",
