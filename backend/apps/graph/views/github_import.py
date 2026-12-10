@@ -12,7 +12,7 @@ short_desc: Imports, re-syncs, and links project architecture from GitHub
 uses:
   - GitHub: "fetches each .seeforce bundle member through the Contents API"
     technology: HTTPS
-  - GitHub App Token Manager: "Requests the installation token before each Contents API call"
+  - GitHub App Token Manager: "requests the installation token before each Contents API call"
   - Bundle Ingest: "hands it the decoded bundle to create or update the ProjectMap row"
 """
 
