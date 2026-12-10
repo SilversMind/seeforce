@@ -44,6 +44,11 @@ reviewed feature now looks wrong, say so to the user instead of changing it.
 is reached through in its `entry_points`. A feature claiming no entry point is flagged for review,
 and the entry points nothing claims are where the features you have not written yet are.
 
+**One intention, every surface it is served on.** A feature reached through a CLI command and a
+page is one feature with both entry points, and its `components` list every component that serves
+it on either: the one that produces the data, the one that stores and serves it, the one that
+shows it. Tracing a single entry point and stopping there is how a whole tier goes missing.
+
 ## The file
 
 ```json
