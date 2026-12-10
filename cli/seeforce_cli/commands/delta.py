@@ -36,17 +36,19 @@ from seeforce_cli.commands.features import CATALOGUE, LoadError, read_json
 _WORKSPACE = ".seeforce/workspace.json"
 
 
-def _load_catalogue(root: Path, base_ws: dict):
-    """Return the working tree's catalogue validated against the BASE model, or None if there is none.
-    NOTE: against head, a broken feature would be a fatal load error instead and exit 1 unreachable.
+def _load_catalogue(root: Path, base_ws: dict, head_ws: dict):
+    """Return the working tree's catalogue, resolved against head, else against base, or None if there is none.
+    NOTE: head alone turns a feature that lost an element into a fatal error, base alone rejects a component this change adds.
     """
     path = root / CATALOGUE
     if not path.exists():
         return None
-    try:
-        return load_catalogue(read_json(path), base_ws)
-    except C4ValidationError as exc:
-        raise LoadError(str(exc))
+    for workspace in (head_ws, base_ws):
+        try:
+            return load_catalogue(read_json(path), workspace)
+        except C4ValidationError as exc:
+            failure = exc
+    raise LoadError(str(failure))
 
 
 def _load_rev(root: Path, rev: str) -> dict:
@@ -97,7 +99,7 @@ def delta(base_rev: str, head_rev: str | None, path: str, as_json: bool):
     except C4ValidationError as exc:
         raise LoadError(str(exc))
 
-    catalogue = _load_catalogue(root, base_ws)
+    catalogue = _load_catalogue(root, base_ws, head_ws)
     broken = broken_features(catalogue, result) if catalogue else {}
 
     if as_json:

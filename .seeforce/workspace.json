@@ -554,7 +554,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 96
+                "loc": 98
               },
               {
                 "id": "seeforce-seeforce-cli-features-command",
@@ -645,7 +645,7 @@
                 "loc": 86
               }
             ],
-            "loc": 617
+            "loc": 619
           },
           {
             "id": "seeforce-mcp-server",
@@ -1219,7 +1219,7 @@
             "loc": 1875
           }
         ],
-        "loc": 10013
+        "loc": 10015
       },
       {
         "id": "github",
