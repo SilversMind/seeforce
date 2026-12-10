@@ -16,7 +16,9 @@
             "Workspace Builder (Annotation Parser)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce scan"],
+          "entry_points": [
+            "cli:seeforce scan"
+          ],
           "paths": []
         },
         {
@@ -30,7 +32,9 @@
             "Project Library (Frontend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["http:api/graph/import/github/"],
+          "entry_points": [
+            "http:api/graph/import/github/"
+          ],
           "paths": []
         },
         {
@@ -44,7 +48,10 @@
             "Static Facts Extractor (Annotation Parser)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce annotate", "mcp:annotate_codebase"],
+          "entry_points": [
+            "cli:seeforce annotate",
+            "mcp:annotate_codebase"
+          ],
           "paths": []
         }
       ]
@@ -64,7 +71,9 @@
             "Graph transformer (Backend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["page:/project/:id"],
+          "entry_points": [
+            "page:/project/:id"
+          ],
           "paths": []
         },
         {
@@ -80,7 +89,9 @@
             "Delta Reporter (Annotation Parser)"
           ],
           "reviewed_at": null,
-          "entry_points": ["http:api/graph/<int:project_map_id>/delta/view/<str:level>/"],
+          "entry_points": [
+            "http:api/graph/<int:project_map_id>/delta/view/<str:level>/"
+          ],
           "paths": []
         },
         {
@@ -93,7 +104,9 @@
             "Edit API (Backend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["http:api/graph/<int:project_map_id>/lexicon/"],
+          "entry_points": [
+            "http:api/graph/<int:project_map_id>/lexicon/"
+          ],
           "paths": []
         }
       ]
@@ -112,7 +125,9 @@
             "Feature Catalogue (Annotation Parser)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce delta"],
+          "entry_points": [
+            "cli:seeforce delta"
+          ],
           "paths": []
         },
         {
@@ -122,10 +137,16 @@
           "kind": "capability",
           "components": [
             "Features Command (SeeForce CLI)",
-            "Feature Catalogue (Annotation Parser)"
+            "Feature Catalogue (Annotation Parser)",
+            "Edit API (Backend)",
+            "Feature List (Frontend)",
+            "Project Workspace (Frontend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce features"],
+          "entry_points": [
+            "cli:seeforce features",
+            "page:/project/:id"
+          ],
           "paths": []
         }
       ]
@@ -143,7 +164,9 @@
             "Auth Context (Frontend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["http:accounts/github/login/"],
+          "entry_points": [
+            "http:accounts/github/login/"
+          ],
           "paths": []
         },
         {
@@ -156,7 +179,10 @@
             "Auth API (Backend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce login", "http:cli/auth/"],
+          "entry_points": [
+            "cli:seeforce login",
+            "http:cli/auth/"
+          ],
           "paths": []
         },
         {
@@ -169,7 +195,9 @@
             "Tool Handlers (MCP Server)"
           ],
           "reviewed_at": null,
-          "entry_points": ["cli:seeforce mcp"],
+          "entry_points": [
+            "cli:seeforce mcp"
+          ],
           "paths": []
         },
         {
@@ -182,7 +210,9 @@
             "GitHub App Token Manager (Backend)"
           ],
           "reviewed_at": null,
-          "entry_points": ["http:github-app/setup/"],
+          "entry_points": [
+            "http:github-app/setup/"
+          ],
           "paths": []
         }
       ]
