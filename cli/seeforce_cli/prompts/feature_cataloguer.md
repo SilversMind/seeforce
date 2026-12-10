@@ -47,7 +47,9 @@ and the entry points nothing claims are where the features you have not written 
 **One intention, every surface it is served on.** A feature reached through a CLI command and a
 page is one feature with both entry points, and its `components` list every component that serves
 it on either: the one that produces the data, the one that stores and serves it, the one that
-shows it. Tracing a single entry point and stopping there is how a whole tier goes missing.
+shows it, and the ones it travels through on the way — a shared HTTP client the browser calls
+the backend through serves the feature as surely as the screen does. Tracing a single entry
+point and stopping there is how a whole tier goes missing.
 
 ## The file
 

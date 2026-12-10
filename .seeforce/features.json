@@ -29,7 +29,8 @@
           "components": [
             "GitHub Import (Backend)",
             "GitHub App Token Manager (Backend)",
-            "Project Library (Frontend)"
+            "Project Library (Frontend)",
+            "API Client (Frontend)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -68,7 +69,9 @@
             "Architecture Visualizer (Frontend)",
             "Node manager (Frontend)",
             "Edge manager (Frontend)",
-            "Graph transformer (Backend)"
+            "Graph transformer (Backend)",
+            "API Client (Frontend)",
+            "Edit API (Backend)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -86,7 +89,8 @@
             "Delta View API (Backend)",
             "Change List (Frontend)",
             "Comparison Selector (Frontend)",
-            "Delta Reporter (Annotation Parser)"
+            "Delta Reporter (Annotation Parser)",
+            "API Client (Frontend)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -101,7 +105,8 @@
           "kind": "capability",
           "components": [
             "Lexicon (Frontend)",
-            "Edit API (Backend)"
+            "Edit API (Backend)",
+            "API Client (Frontend)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -140,7 +145,8 @@
             "Feature Catalogue (Annotation Parser)",
             "Edit API (Backend)",
             "Feature List (Frontend)",
-            "Project Workspace (Frontend)"
+            "Project Workspace (Frontend)",
+            "API Client (Frontend)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -161,7 +167,8 @@
           "kind": "prerequisite",
           "components": [
             "Auth API (Backend)",
-            "Auth Context (Frontend)"
+            "Auth Context (Frontend)",
+            "API Client (Frontend)"
           ],
           "reviewed_at": null,
           "entry_points": [
