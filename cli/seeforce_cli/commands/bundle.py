@@ -8,6 +8,9 @@ description: |
   - Refuses without .seeforce/workspace.json, telling you to scan first
   - Reports the optional members it left out, the feature catalogue included
 short_desc: Packs .seeforce/ into the zip the upload screen expects
+uses:
+- Backend/Bundle Ingest: "writes the .seeforce.zip the upload screen hands to it"
+  technology: zip file
 """
 import zipfile
 from pathlib import Path

@@ -564,8 +564,17 @@
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/bundle.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 39
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-seeforce-cli-bundle-command-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "writes the .seeforce.zip the upload screen hands to it",
+                    "short_desc": "",
+                    "technology": "zip file",
+                    "tags": "Relationship"
+                  }
+                ],
+                "loc": 42
               },
               {
                 "id": "seeforce-seeforce-cli-delta-command",
@@ -684,7 +693,7 @@
                 "loc": 86
               }
             ],
-            "loc": 661
+            "loc": 664
           },
           {
             "id": "seeforce-mcp-server",
@@ -1275,7 +1284,7 @@
             "loc": 1860
           }
         ],
-        "loc": 10198
+        "loc": 10201
       },
       {
         "id": "github",
