@@ -30,7 +30,8 @@
             "GitHub Import (Backend)",
             "GitHub App Token Manager (Backend)",
             "Project Library (Frontend)",
-            "API Client (Frontend)"
+            "API Client (Frontend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -71,7 +72,9 @@
             "Edge manager (Frontend)",
             "Graph transformer (Backend)",
             "API Client (Frontend)",
-            "Edit API (Backend)"
+            "Edit API (Backend)",
+            "Project Workspace (Frontend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -90,7 +93,11 @@
             "Change List (Frontend)",
             "Comparison Selector (Frontend)",
             "Delta Reporter (Annotation Parser)",
-            "API Client (Frontend)"
+            "API Client (Frontend)",
+            "Architecture Visualizer (Frontend)",
+            "Project Workspace (Frontend)",
+            "Capabilities (Annotation Parser)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -106,11 +113,73 @@
           "components": [
             "Lexicon (Frontend)",
             "Edit API (Backend)",
-            "API Client (Frontend)"
+            "API Client (Frontend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
             "http:api/graph/<int:project_map_id>/lexicon/"
+          ],
+          "paths": []
+        },
+        {
+          "id": "enrich-a-node-or-edge",
+          "name": "Enrich a node or an edge",
+          "intent": "Say in the app what the annotations do not say, without touching the source.",
+          "kind": "capability",
+          "components": [
+            "Overlay Editor (Frontend)",
+            "Project Workspace (Frontend)",
+            "API Client (Frontend)",
+            "Edit API (Backend)",
+            "Database (Database)"
+          ],
+          "reviewed_at": null,
+          "entry_points": [
+            "page:/project/:id",
+            "http:api/graph/<int:project_map_id>/overlay/node/",
+            "http:api/graph/<int:project_map_id>/overlay/edge/"
+          ],
+          "paths": []
+        },
+        {
+          "id": "share-a-map-read-only",
+          "name": "Share a map read-only",
+          "intent": "Let someone without an account open the map behind a link.",
+          "kind": "capability",
+          "components": [
+            "Project Workspace (Frontend)",
+            "API Client (Frontend)",
+            "Sharing API (Backend)",
+            "Shared Map (Frontend)",
+            "Architecture Visualizer (Frontend)",
+            "Database (Database)"
+          ],
+          "reviewed_at": null,
+          "entry_points": [
+            "http:api/graph/<int:project_map_id>/share/",
+            "page:/share/:token"
+          ],
+          "paths": []
+        },
+        {
+          "id": "ask-an-agent-for-architecture-context",
+          "name": "Ask an agent for architecture context",
+          "intent": "Give a coding assistant the architecture of the files it is about to change.",
+          "kind": "capability",
+          "components": [
+            "Tool Handlers (MCP Server)",
+            "Workspace API Client (MCP Server)",
+            "Ownership Inference (MCP Server)",
+            "Edit API (Backend)",
+            "Database (Database)"
+          ],
+          "reviewed_at": null,
+          "entry_points": [
+            "mcp:get_context",
+            "mcp:get_architecture_for_files",
+            "mcp:find_component",
+            "mcp:get_file_owner"
           ],
           "paths": []
         }
@@ -146,12 +215,30 @@
             "Edit API (Backend)",
             "Feature List (Frontend)",
             "Project Workspace (Frontend)",
-            "API Client (Frontend)"
+            "API Client (Frontend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
             "cli:seeforce features",
             "page:/project/:id"
+          ],
+          "paths": []
+        },
+        {
+          "id": "catalogue-the-features-with-an-agent",
+          "name": "Catalogue the features with an agent",
+          "intent": "Have the developer's own agent write the catalogue of intentions the repo serves.",
+          "kind": "capability",
+          "components": [
+            "Tool Handlers (MCP Server)",
+            "Feature Catalogue (Annotation Parser)",
+            "Features Command (SeeForce CLI)"
+          ],
+          "reviewed_at": null,
+          "entry_points": [
+            "mcp:catalogue_features",
+            "cli:seeforce features"
           ],
           "paths": []
         }
@@ -168,7 +255,8 @@
           "components": [
             "Auth API (Backend)",
             "Auth Context (Frontend)",
-            "API Client (Frontend)"
+            "API Client (Frontend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -183,7 +271,8 @@
           "kind": "prerequisite",
           "components": [
             "Login Command (SeeForce CLI)",
-            "Auth API (Backend)"
+            "CLI Token Exchange (Backend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [
@@ -203,7 +292,7 @@
           ],
           "reviewed_at": null,
           "entry_points": [
-            "cli:seeforce mcp"
+            "cli:seeforce mcp install"
           ],
           "paths": []
         },
@@ -214,7 +303,8 @@
           "kind": "prerequisite",
           "components": [
             "GitHub App Setup Endpoint (Backend)",
-            "GitHub App Token Manager (Backend)"
+            "GitHub App Token Manager (Backend)",
+            "Database (Database)"
           ],
           "reviewed_at": null,
           "entry_points": [

@@ -1,3 +1,16 @@
+/*
+@c3:component
+name: Shared Map
+container: Frontend
+technology: React
+description: |
+  - Opens a project from a share token instead of a session
+  - Hosts the read-only graph for a reader who owns no account
+short_desc: Read-only screen a share link opens
+uses:
+- API Client: "reads the shared project behind the token"
+- Architecture Visualizer: "embeds the graph canvas for the token's project"
+*/
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { fetchShareInfo, type ShareInfo } from "../services/api";
