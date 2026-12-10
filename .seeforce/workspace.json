@@ -850,7 +850,7 @@
                 "source_file": "frontend/src/components/Graph/DeltaChangeList.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 135
+                "loc": 129
               },
               {
                 "id": "seeforce-frontend-comparison-selector",
@@ -870,7 +870,18 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 187
+                "loc": 181
+              },
+              {
+                "id": "seeforce-frontend-feature-list",
+                "name": "Feature List",
+                "description": "- Lists what the repo lets you do, grouped by category, beside the map\n- Shows prerequisites apart from capabilities\n- Marks whether a human reviewed a feature or an agent generated it\n- Selecting one lights its components on the current view and recedes the rest",
+                "short_desc": "Lists the catalogue beside the map and focuses the view on one feature",
+                "technology": "React",
+                "source_file": "frontend/src/components/Graph/FeaturePanel.tsx",
+                "tags": "Element,Component",
+                "relationships": [],
+                "loc": 163
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -898,7 +909,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 645
+                "loc": 639
               },
               {
                 "id": "seeforce-frontend-edge-manager",
@@ -981,29 +992,9 @@
                 "loc": 28
               },
               {
-                "id": "seeforce-frontend-feature-list",
-                "name": "Feature List",
-                "description": "- Lists what the repo lets you do, grouped by category\n- Shows prerequisites apart from capabilities\n- Shows each feature's intent and the model elements it names\n- Marks whether a human reviewed it or an agent generated it",
-                "short_desc": "Lists the catalogue of intentions a repo serves, grouped by category",
-                "technology": "React",
-                "source_file": "frontend/src/pages/FeaturesPage.tsx",
-                "tags": "Element,Component",
-                "relationships": [
-                  {
-                    "id": "rel-seeforce-frontend-feature-list-seeforce-frontend-api-client",
-                    "destinationId": "seeforce-frontend-api-client",
-                    "description": "reads the feature catalogue from the project payload it already fetches to draw the map",
-                    "short_desc": "",
-                    "technology": "REST",
-                    "tags": "Relationship"
-                  }
-                ],
-                "loc": 188
-              },
-              {
                 "id": "seeforce-frontend-project-workspace",
                 "name": "Project Workspace",
-                "description": "- Hosts the graph canvas for one project\n- Keeps the current C4 level and drill-down target\n- Resolves the project's GitHub repo and branch for source links\n- Mints, copies and revokes share links",
+                "description": "- Hosts the graph canvas for one project\n- Keeps the current C4 level and drill-down target\n- Keeps which catalogue feature is selected, and resolves the elements it lights\n- Resolves the project's GitHub repo and branch for source links\n- Mints, copies and revokes share links",
                 "short_desc": "Per-project screen — hosts the graph, share modal, and current C4 level",
                 "technology": "React",
                 "source_file": "frontend/src/pages/GraphView.tsx",
@@ -1012,7 +1003,15 @@
                   {
                     "id": "rel-seeforce-frontend-project-workspace-seeforce-frontend-architecture-visualizer",
                     "destinationId": "seeforce-frontend-architecture-visualizer",
-                    "description": "embeds the graph canvas for the level currently selected in the view store",
+                    "description": "- embeds the graph canvas for the level currently selected in the view store\n- passes the elements the selected feature lights, so the rest of the view recedes",
+                    "short_desc": "embeds the canvas, passes the lit elements",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-project-workspace-seeforce-frontend-feature-list",
+                    "destinationId": "seeforce-frontend-feature-list",
+                    "description": "hands it the catalogue and takes back the feature the reader selected",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -1026,7 +1025,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 287
+                "loc": 324
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1054,7 +1053,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 765
+                "loc": 804
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1106,10 +1105,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 381
+                "loc": 382
               }
             ],
-            "loc": 4103
+            "loc": 4169
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1220,7 +1219,7 @@
             "loc": 1875
           }
         ],
-        "loc": 9937
+        "loc": 10003
       },
       {
         "id": "github",

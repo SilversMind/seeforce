@@ -78,6 +78,7 @@ export interface ProjectMapMeta {
   shared?: boolean;
   owner_username?: string;
   features?: Catalogue;
+  source_json?: { model?: { softwareSystems?: { name: string; containers?: { name: string }[] }[] } };
 }
 
 export async function fetchProjectMap(id: number): Promise<ProjectMapMeta> {

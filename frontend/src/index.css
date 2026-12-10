@@ -194,3 +194,8 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--c4-p
 /* Recessive, never hidden: labels keep their text and their contrast. */
 .c4-delta-unchanged { filter: saturate(0.25); opacity: 0.55; }
 .c4-delta-unchanged:hover { filter: none; opacity: 1; }
+
+/* A selected feature reads like a comparison: what it touches stays, the rest recedes. */
+.c4-focus-off { filter: saturate(0.25); opacity: 0.35; }
+.c4-focus-off:hover { filter: none; opacity: 1; }
+.c4-focus-on > * { outline: 2px solid var(--c4-delta-modified); outline-offset: 3px; border-radius: 6px; }
