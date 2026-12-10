@@ -18,6 +18,17 @@ find <dir> -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' \) -print0 |
 
 Write the numbers down and keep them next to you while you annotate. They are the only cheap check against the most common failure: a tier that holds 40% of the repo and gets two components while a tier of the same size gets sixteen. Roughly one component per 10–20k lines is a sane order of magnitude for a container you have decomposed properly; a container far below that rate has not been read, it has been skimmed. The rate is a smell detector, not a quota — do not invent components to hit it, go back and find the boundaries you missed.
 
+**Then stop trusting the rate, and enumerate.** The rate is an average, and an average hides holes: a container can sit at a perfectly healthy 14k lines per component while whole modules of it — the service layer, the adapters, the audit trail — are absent from the model entirely. So list every top-level module of the container with its line count, and give each one an explicit verdict:
+
+| module | lines | verdict |
+|---|---|---|
+| `api/http/service/` | 27.6k | C3 — Workspace Services |
+| `platform/sources/` | 20.3k | C3 — Platform Adapters |
+| `workspace/` | 2.1k | folded into Workspace Services |
+| `utils/`, `i18n/` | 4.1k | glue, not annotated |
+
+A module with no verdict is a hole in the model. Writing the table is what finds them; checking a ratio is not.
+
 ## Step 2 — Detect Project Type
 
 Read `README.md`, `Cargo.toml`, `pyproject.toml`, `package.json`, `docker-compose.yml` (or equivalent) and classify the project as one of:
@@ -356,7 +367,7 @@ Rule: one entry per term, case-insensitive dedup (don't add both "OSV" and "osv"
 
 Follow these steps in order:
 
-0. **Read the architecture doc the repo already has** (`ARCHITECTURE.md`, `docs/architecture/`, `AGENTS.md`) and **count the lines of each candidate container** — see Step 0 and Step 1 above. Keep the line counts in front of you for step 5.
+0. **Read the architecture doc the repo already has** (`ARCHITECTURE.md`, `docs/architecture/`, `AGENTS.md`), **count the lines of each candidate container**, and **write the module table with a verdict per module** — see Step 0 and Step 1 above. Keep that table in front of you for step 5; a module with no verdict is a component you have not found yet.
 1. **Detect project type** — read manifest files (`Cargo.toml`, `package.json`, `pyproject.toml`, `docker-compose.yml`, `README.md`) and classify as `web` or `systems`. Announce the type.
 2. **Identify the system** — name, purpose, tech stack, user roles (persons), external services, and the one plain-language question this system exists to answer
 3. **Map C2 containers** — apply the type-specific C2 definition above; list them before writing any annotation
