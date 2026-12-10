@@ -2,9 +2,25 @@
 
 You are annotating a software codebase with C4 model markers so it can be visualized as a C4 architecture diagram.
 
-## Step 0 — Detect Project Type
+## Step 0 — Read the architecture doc that already exists
 
-Before anything else, read `README.md`, `Cargo.toml`, `pyproject.toml`, `package.json`, `docker-compose.yml` (or equivalent) and classify the project as one of:
+Before anything else, look for `ARCHITECTURE.md`, `docs/architecture/`, `AGENTS.md`, `CLAUDE.md` or a `## Architecture` section in the README, and read what you find. A repo that has one has usually described its containers, its message flow and its boundaries better than you will reconstruct them from a cold read, and it names the vocabulary the team actually uses.
+
+Treat it as a hypothesis, not as truth: it can be out of date, and it describes intent where you must annotate what the code does. Verify every container, component and relation you take from it against the source before writing it. But read it first — starting from it and checking is far cheaper, and far more accurate, than starting from `os.walk`.
+
+## Step 1 — Measure before you split
+
+Count the lines of each candidate container before deciding its components:
+
+```bash
+find <dir> -type f \( -name '*.py' -o -name '*.ts' -o -name '*.tsx' \) -print0 | xargs -0 wc -l | tail -1
+```
+
+Write the numbers down and keep them next to you while you annotate. They are the only cheap check against the most common failure: a tier that holds 40% of the repo and gets two components while a tier of the same size gets sixteen. Roughly one component per 10–20k lines is a sane order of magnitude for a container you have decomposed properly; a container far below that rate has not been read, it has been skimmed. The rate is a smell detector, not a quota — do not invent components to hit it, go back and find the boundaries you missed.
+
+## Step 2 — Detect Project Type
+
+Read `README.md`, `Cargo.toml`, `pyproject.toml`, `package.json`, `docker-compose.yml` (or equivalent) and classify the project as one of:
 
 | Type | Signals |
 |------|---------|
@@ -44,7 +60,7 @@ Interpretation depends on project type:
 - Background worker / job runner
 
 Rule: if it runs as a separate process or is deployed independently → it is a C2 container.
-Rule: a database is always C2, never C3.
+Rule: a database is always C2, never C3. `seeforce scan` still wants at least one C3 inside it — annotate its families of tables as components; see the judgment call below.
 Rule: infrastructure details like reverse proxies (nginx, Caddy) are deployment concerns — do not annotate them as C2 containers unless they perform business logic routing.
 
 **`systems` projects** — a container is a major functional subsystem with a clear, bounded responsibility:
@@ -65,6 +81,12 @@ Rule: do NOT annotate every class or function. Only annotate named architectural
 Rule: if the container is simple (< 3 logical concerns and no distinct sub-directories), skip C3 entirely.
 Rule: prefer coarser boundaries — 5 well-named components beat 20 noisy ones.
 Rule: for `systems` projects — after identifying a C2 container, scan its directory. If it contains 2+ distinct sub-modules or sub-directories with separate responsibilities, annotate them as C3. A C2 with an entire sub-directory structure and no C3 is almost always a missed opportunity.
+Rule: **a bullet that enumerates unrelated domains is N components, not one.** "Renders the bot, chat, agent and workflow screens" is four components wearing one name. A catch-all like this passes every check — it has edges, its description is a valid bullet list, its `short_desc` fits — so nothing but this rule will catch it. When a component's description needs a heterogeneous plural to stay true, split it along that plural.
+
+Rule: **do not classify a directory as glue by its name.** `components/`, `common/`, `shared/`, `utils/` are allowed to contain real features, and in a front end they usually do — dialogs and panels often live there rather than under the routes. Open any such directory over ~5k lines and decompose it. Glue is what has no domain responsibility (a form renderer, a sidebar, a theme provider), not what happens to sit under a shared path.
+
+Rule: **find the screens that are not routes.** Decomposing a UI by its router finds only what has a URL. Settings, model configuration, an assistant panel — these routinely live in dialogs, sheets and modals reached from a button, and a route-only pass misses them entirely. Grep for the API calls of each backend surface and see which screen makes them; a surface no screen calls, or a screen no route reaches, is where the component you missed lives.
+
 Rule: before splitting a container into multiple C3 components, check that each proposed component will actually have its own edge — either its own `uses:`, or being named in another element's `uses:`. Two functions being logically distinct in the code isn't enough to justify a split if nothing at that granularity calls into one of them; if you can't find a real caller or callee for a candidate component, fold it back into the container's own description instead of giving it a component that will show up as a disconnected orphan.
 
 **Relations**
@@ -86,7 +108,8 @@ Rule: before splitting a container into multiple C3 components, check that each 
 | `systems`: Single binary desktop app | Subsystems = C2 containers; no top-level "App" container |
 | `systems`: Library with public modules | Public modules = C2 containers; internal helpers = C3 or skip |
 | Third-party (Stripe, Auth0, S3, SendGrid, Mailgun) | C1 external system |
-| Shared library / internal SDK | C3 component of whichever container uses it, or omit if infrastructure glue |
+| Shared library / internal SDK | C3 component of whichever container uses it, or omit if infrastructure glue — but judge by what it does, not by a `shared/` or `components/` path, and never skip one over ~5k lines unread |
+| A datastore C2 (`seeforce scan` wants a C3 in every container) | Annotate its schema groupings as components (one per family of tables: workspace records, conversation history, run records), and point the caller's `uses:` at those components rather than at the container — otherwise they come out orphans. The container still gets its own edge from the C2 that talks to it. |
 | When in doubt on C2 vs C3 | Default to C2 — coarser is better |
 | When in doubt on C3 vs skip | Skip — noise is worse than missing detail |
 | Missing person roles | Always add them — "Player", "Admin", "Customer" etc. |
@@ -128,6 +151,36 @@ Rules for the list:
 - **No restated metadata**: the `technology:` field and the element's name already say what kind of thing it is.
 - **3–6 top-level bullets.** More means the element is doing too much and should probably be split into C3 components.
 - **Each leaf bullet is a capability.** A parent that only groups is not one; its children are. The comparison view diffs capabilities one by one (added, removed, reworded), so when the code changes, edit the one bullet it touches and leave the others word for word.
+
+### Say what this repo puts there, never what the product is for
+
+The reader knows what S3, Postgres, Docker and PyPI do. Writing it back at them costs them a click and teaches them nothing:
+
+| Written | Why it is empty |
+|---|---|
+| `- Stores uploaded files, media and packages under a key` | that is the definition of an object store |
+| `- Store the vectors of indexed document chunks` | the element's own name already said it |
+| `- Creates and destroys sandbox containers` | that is the definition of Docker |
+| `- Stores a file under a content key` / `- Serves it back by key` | a round trip with no domain in it |
+
+Apply this test to every bullet before you keep it:
+
+> Replace the element's name with "a database" or "a store". Is the sentence still true?
+
+If it is, the bullet says nothing about this codebase — rewrite it to name **what this system puts there, and at which point of its domain**. The same test catches generic edge labels: "stores and fetches file objects" fails it; "stores the media and packages a workspace accumulates" passes.
+
+The rewritten versions of the rows above, for the same repo:
+
+```yaml
+# @c1:external S3 Object Storage
+short_desc: Object store run by a cloud provider, so file bytes never sit in the container
+description: |
+  - Holds the images a user sent a bot, which a model re-reads later in the turn
+  - Holds the documents a knowledge base indexes
+  - Keeps media out of the conversation rows, which carry only a reference to it
+```
+
+This is not a licence to write more. The rewrite above has the same number of bullets as the empty version — what changes is the content of each bullet, not its length. Both limits still bind: `short_desc` under 80 characters, 3–6 top-level bullets.
 
 A YAML list (`description:` followed by `- item` lines, nested via `item:` keys) is accepted too and renders the same, but the literal block (`|`) is safer: a bullet starting with a quote or containing `: ` cannot break the YAML.
 
@@ -193,7 +246,7 @@ description: |
   - Confirms each charge back through webhooks
 """
 ```
-Rule: an external must tell a newcomer two things they can't infer from the name alone — **where it lives** (whose infrastructure, not part of this repo; usually in `short_desc`) and **what role it plays** for this system (the bullets). "Third-party payment processor" alone is not enough — see the example above.
+Rule: an external must tell a newcomer two things they can't infer from the name alone — **where it lives** (whose infrastructure, not part of this repo; usually in `short_desc`) and **what role it plays** for this system (the bullets). "Third-party payment processor" alone is not enough — see the example above, and run the substitution test from the Descriptions section on every bullet: externals are where generic text hides best.
 
 ### C2 — Container
 ```python
@@ -303,15 +356,16 @@ Rule: one entry per term, case-insensitive dedup (don't add both "OSV" and "osv"
 
 Follow these steps in order:
 
+0. **Read the architecture doc the repo already has** (`ARCHITECTURE.md`, `docs/architecture/`, `AGENTS.md`) and **count the lines of each candidate container** — see Step 0 and Step 1 above. Keep the line counts in front of you for step 5.
 1. **Detect project type** — read manifest files (`Cargo.toml`, `package.json`, `pyproject.toml`, `docker-compose.yml`, `README.md`) and classify as `web` or `systems`. Announce the type.
 2. **Identify the system** — name, purpose, tech stack, user roles (persons), external services, and the one plain-language question this system exists to answer
 3. **Map C2 containers** — apply the type-specific C2 definition above; list them before writing any annotation
 4. **Identify persons and externals** — annotate all person roles and external services at C1
-5. **For each C2 container**: read its source directory and entry points — identify C3 component boundaries (skip if < 3 concerns)
-6. **Infer relations** from imports, function calls, channel sends, HTTP clients, DB queries — runtime flow only. If the `get_static_facts_for_files` MCP tool is available, cross-check its candidate edges for the files you're annotating before finalizing relations: it catches imports you might otherwise miss (a recall aid), but it is NOT verified truth. Confirm each candidate reflects real runtime usage — not just an unused import — before annotating it. It also cannot see dynamic wiring (DI containers, plugin registries, reflection, config-driven routes, message-bus subscriptions); keep searching for those independently. A missing static candidate is not evidence that a relation doesn't exist.
+5. **For each C2 container**: read its source directory and entry points — identify C3 component boundaries (skip if < 3 concerns). Then check the count against that container's line total from step 0: a container holding a large share of the repo with two or three components has been skimmed, not read. Open its `shared/`, `common/` and `components/` directories, and look for the screens that have no route.
+6. **Infer relations** from imports, function calls, channel sends, HTTP clients, DB queries — runtime flow only. If the `get_static_facts_for_files` MCP tool is available, cross-check its candidate edges for the files you're annotating before finalizing relations: it catches imports you might otherwise miss (a recall aid), but it is NOT verified truth. Confirm each candidate reflects real runtime usage — not just an unused import — before annotating it. It also cannot see dynamic wiring (DI containers, plugin registries, reflection, config-driven routes, message-bus subscriptions); keep searching for those independently. A missing static candidate is not evidence that a relation doesn't exist. When the tool is absent — it resolves against the session's own project, so it is unavailable on any other checkout — do the recall pass by hand instead of skipping it: read the imports at the top of every file you anchor an annotation on, and grep the callers of the manager or client each component owns. Deriving edges from the dependency manifest alone finds the externals and misses every internal relation.
 7. **Verify connectivity**: every C2 and C3 must have at least one edge in either direction; every external system must have at least one `uses:` pointing to it
 8. **Scan every description you're about to write for jargon** — domain terms, acronyms, internal conventions, protocol/format names a newcomer wouldn't know — and add a `@lexicon` entry for each
-9. **Check every text against the Descriptions rules** (see above) — `short_desc` on one line, `description` as a bullet list of what the element does, nothing it doesn't do, no relation an edge already draws, no mechanism, edge labels with one action per item, under 100 characters each, and a `short_desc` on every multi-action edge. Rewrite anything that fails before moving on.
+9. **Check every text against the Descriptions rules** (see above) — `short_desc` on one line, `description` as a bullet list of what the element does, nothing it doesn't do, no relation an edge already draws, no mechanism, edge labels with one action per item, under 100 characters each, and a `short_desc` on every multi-action edge. Run the substitution test on every bullet of every external and every datastore: replace the element's name with "a store" and rewrite any bullet that stays true. Rewrite anything that fails before moving on.
 10. **Write annotations** — one annotation per architectural element, no duplicates
 
 ---
@@ -323,6 +377,7 @@ Follow these steps in order:
 - Every element has a one-line `short_desc` and a bullet-list `description` following the Descriptions rules — outcomes, not mechanism, not just a restated name ("Webhook handler" → "- Processes incoming webhook events from Stripe")
 - The `@c1:system` description ends with its `Answers "..."` bullet — never omit that question
 - Technology field in C3: omit if it would just repeat the parent C2 language
+- Every external and every datastore passes the substitution test — no bullet that stays true when the element's name is replaced by "a store"
 - All external services named in descriptions must have corresponding `@c1:external` annotations
 - All person roles must have `@c1:person` annotations
 - Any domain-specific or repo-specific jargon in a description must have a corresponding `@lexicon` entry — see the Lexicon section above
