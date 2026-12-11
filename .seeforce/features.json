@@ -72,7 +72,7 @@
             "Edge manager (Frontend)",
             "Graph transformer (Backend)",
             "API Client (Frontend)",
-            "Edit API (Backend)",
+            "Map Rendering API (Backend)",
             "Project Workspace (Frontend)",
             "Database (Database)"
           ],
@@ -112,7 +112,7 @@
           "kind": "capability",
           "components": [
             "Lexicon (Frontend)",
-            "Edit API (Backend)",
+            "Overlay Editing API (Backend)",
             "API Client (Frontend)",
             "Database (Database)"
           ],
@@ -131,7 +131,7 @@
             "Overlay Editor (Frontend)",
             "Project Workspace (Frontend)",
             "API Client (Frontend)",
-            "Edit API (Backend)",
+            "Overlay Editing API (Backend)",
             "Database (Database)"
           ],
           "reviewed_at": null,
@@ -171,7 +171,7 @@
             "Tool Handlers (MCP Server)",
             "Workspace API Client (MCP Server)",
             "Ownership Inference (MCP Server)",
-            "Edit API (Backend)",
+            "Project Lifecycle API (Backend)",
             "Database (Database)"
           ],
           "reviewed_at": null,
@@ -212,7 +212,7 @@
           "components": [
             "Features Command (SeeForce CLI)",
             "Feature Catalogue (Annotation Parser)",
-            "Edit API (Backend)",
+            "Project Lifecycle API (Backend)",
             "Feature List (Frontend)",
             "Project Workspace (Frontend)",
             "API Client (Frontend)",
