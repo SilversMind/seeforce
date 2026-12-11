@@ -658,7 +658,7 @@
               {
                 "id": "seeforce-seeforce-cli-scan-command",
                 "name": "Scan Command",
-                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unreadable descriptions\n- Exits non-zero on a parse error or an unresolved reference",
+                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions\n- Exits non-zero on a parse error or an unresolved reference",
                 "short_desc": "Scans the repo for annotations and writes .seeforce/workspace.json",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/scan.py",
@@ -681,10 +681,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 86
+                "loc": 91
               }
             ],
-            "loc": 661
+            "loc": 666
           },
           {
             "id": "seeforce-mcp-server",
@@ -878,7 +878,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 531
+                "loc": 521
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -1172,10 +1172,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 382
+                "loc": 391
               }
             ],
-            "loc": 4189
+            "loc": 4208
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1190,13 +1190,13 @@
               {
                 "id": "seeforce-annotation-parser-workspace-builder",
                 "name": "Workspace Builder",
-                "description": "- Resolves every uses: reference to an element id\n- Assembles systems, people, containers, components, relationships and views into workspace.json\n- Flags structural drift before the workspace is written:\n  - Level-mixing and ambiguous references\n  - Orphan elements and containers with no component\n  - Unreadable descriptions\n- Weighs each container and component by the lines of code of the files it owns",
+                "description": "- Resolves every uses: reference to an element id\n- Assembles systems, people, containers, components, relationships and views into workspace.json\n- Flags structural drift before the workspace is written:\n  - Level-mixing and ambiguous references\n  - Orphan elements and containers with no component\n  - Directories inside a container that no component claims\n  - Unreadable descriptions\n- Weighs each container and component by the lines of code of the files it owns",
                 "short_desc": "Resolves relationships into workspace.json; the structural drift gate",
                 "technology": "",
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 580
+                "loc": 615
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1232,7 +1232,7 @@
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
                 "name": "Feature Catalogue",
-                "description": "- Loads, validates and saves the feature catalogue\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Merges regenerations without touching human-reviewed features",
+                "description": "- Loads, validates and saves the feature catalogue\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Flags a feature reaching externals it has no business reaching\n- Merges regenerations without touching human-reviewed features",
                 "short_desc": "Loads and validates the feature catalogue against a workspace snapshot",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/features.py",
@@ -1247,7 +1247,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 167
+                "loc": 213
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1272,10 +1272,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1860
+            "loc": 1943
           }
         ],
-        "loc": 10173
+        "loc": 10280
       },
       {
         "id": "github",

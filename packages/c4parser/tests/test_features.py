@@ -148,3 +148,30 @@ def test_claimed_entry_point_discovery_no_longer_finds_is_flagged():
 def test_reviewed_feature_keeps_its_commit():
     cat = load_catalogue(catalogue(reviewed_at="a" * 40), MODEL)
     assert cat.categories[0].features[0].reviewed_at == "a" * 40
+
+
+def _ws_with_externals(*names, component="Importer"):
+    model = ws(component)
+    comp = model["model"]["softwareSystems"][0]["containers"][0]["components"][0]
+    comp["relationships"] = [{"destinationId": _slug(n), "description": "calls"} for n in names]
+    model["model"]["softwareSystems"] += [
+        {"name": n, "id": _slug(n), "tags": "Element,Software System,External", "containers": []} for n in names
+    ]
+    return model
+
+
+def test_a_feature_reaching_too_many_externals_is_flagged():
+    model = _ws_with_externals("GitHub", "Stripe", "S3", "Slack")
+    flags = review_flags(load_catalogue(catalogue(), model), entry_points=["cli:import"], workspace=model)
+    assert any("reaches 4 external systems" in f for f in flags)
+
+
+def test_an_external_most_features_reach_is_flagged_as_a_hub():
+    model = _ws_with_externals("GitHub")
+    flags = review_flags(load_catalogue(catalogue(), model), entry_points=["cli:import"], workspace=model)
+    assert any("'GitHub' is reached by 1 of 1 features" in f for f in flags)
+
+
+def test_a_feature_touching_no_external_is_not_flagged():
+    flags = review_flags(load_catalogue(catalogue(), MODEL), entry_points=["cli:import"], workspace=MODEL)
+    assert not any("external" in f for f in flags)
