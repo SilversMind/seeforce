@@ -257,6 +257,8 @@ description: |
   - Confirms each charge back through webhooks
 """
 ```
+Rule: before creating an external, find the **config value its client reads**, not the name it goes by. Two clients of the same `base_url` are one system, however differently the code names them — one repo had a "Plugin Marketplace" and a "Space" that were both `space.url`, and they became two nodes on the map for one host.
+
 Rule: an external must tell a newcomer two things they can't infer from the name alone — **where it lives** (whose infrastructure, not part of this repo; usually in `short_desc`) and **what role it plays** for this system (the bullets). "Third-party payment processor" alone is not enough — see the example above, and run the substitution test from the Descriptions section on every bullet: externals are where generic text hides best.
 
 ### C2 — Container
@@ -309,6 +311,20 @@ uses:
 - Every C2 container and every C3 component must have at least one edge in either direction (its own `uses:`, or being named in another element's `uses:`). A container or component nothing calls and that calls nothing isn't doing anything at that level — it either needs a relationship you missed, or it doesn't belong as its own C2/C3 element (fold it into whatever it's actually part of).
 - Orphan elements with no edges indicate a missing relationship — find and annotate it. `seeforce scan` will warn about any orphans it finds; treat those warnings as required fixes, not noise.
 - External services an element talks to must appear as `@c1:external` annotations and be referenced in `uses:` fields, not named in description bullets.
+
+**Splitting rule — walk a feature through your components.** A component lends its edges to every feature that names it: whoever reads the map asks "what does this feature touch?", and the answer is everything the components it names touch. So a component that does two jobs makes every feature inherit the externals of the job it does not use.
+
+Once a container's components are drafted, name three or four of the things a user does with it and walk each one through: which components does it pass through, and which externals do those reach? Then read the result:
+
+| what you see | what it means |
+|---|---|
+| a feature reaches an external it has no business reaching | the component in between does two jobs — split it by job |
+| every feature reaches the same externals | a component is a hub that everything routes through — split it |
+| a feature passes through one component only | either it is genuinely small, or that component is the whole tier |
+
+A real case: `plugin/connector.py`, 4.1k lines, carried the transport to the plugin runtime, the install from GitHub, the event dispatch and the webhook ingress. The scan was green and the line counts looked fine — but "run a bot command" came out reaching GitHub, because it named that component. Splitting the event dispatch and the webhook ingress into components of their own fixed the model, not just the reading.
+
+This is the check the line counts cannot do: they tell you a container is under-split, a feature walk tells you *where the seam is*. Do it before you write the annotations — it is a design tool, not a review pass.
 
 ---
 
@@ -375,9 +391,10 @@ Follow these steps in order:
 5. **For each C2 container**: read its source directory and entry points — identify C3 component boundaries (skip if < 3 concerns). Then check the count against that container's line total from step 0: a container holding a large share of the repo with two or three components has been skimmed, not read. Open its `shared/`, `common/` and `components/` directories, and look for the screens that have no route.
 6. **Infer relations** from imports, function calls, channel sends, HTTP clients, DB queries — runtime flow only. If the `get_static_facts_for_files` MCP tool is available, cross-check its candidate edges for the files you're annotating before finalizing relations: it catches imports you might otherwise miss (a recall aid), but it is NOT verified truth. Confirm each candidate reflects real runtime usage — not just an unused import — before annotating it. It also cannot see dynamic wiring (DI containers, plugin registries, reflection, config-driven routes, message-bus subscriptions); keep searching for those independently. A missing static candidate is not evidence that a relation doesn't exist. When the tool is absent — it resolves against the session's own project, so it is unavailable on any other checkout — do the recall pass by hand instead of skipping it: read the imports at the top of every file you anchor an annotation on, and grep the callers of the manager or client each component owns. Deriving edges from the dependency manifest alone finds the externals and misses every internal relation.
 7. **Verify connectivity**: every C2 and C3 must have at least one edge in either direction; every external system must have at least one `uses:` pointing to it
-8. **Scan every description you're about to write for jargon** — domain terms, acronyms, internal conventions, protocol/format names a newcomer wouldn't know — and add a `@lexicon` entry for each
-9. **Check every text against the Descriptions rules** (see above) — `short_desc` on one line, `description` as a bullet list of what the element does, nothing it doesn't do, no relation an edge already draws, no mechanism, edge labels with one action per item, under 100 characters each, and a `short_desc` on every multi-action edge. Run the substitution test on every bullet of every external and every datastore: replace the element's name with "a store" and rewrite any bullet that stays true. Rewrite anything that fails before moving on.
-10. **Write annotations** — one annotation per architectural element, no duplicates
+8. **Walk three or four features through the components** of each container you split — see the splitting rule above. A feature that reaches an external it has nothing to do with names a component that does two jobs; go back to step 5 and split it before writing anything
+9. **Scan every description you're about to write for jargon** — domain terms, acronyms, internal conventions, protocol/format names a newcomer wouldn't know — and add a `@lexicon` entry for each
+10. **Check every text against the Descriptions rules** (see above) — `short_desc` on one line, `description` as a bullet list of what the element does, nothing it doesn't do, no relation an edge already draws, no mechanism, edge labels with one action per item, under 100 characters each, and a `short_desc` on every multi-action edge. Run the substitution test on every bullet of every external and every datastore: replace the element's name with "a store" and rewrite any bullet that stays true. Rewrite anything that fails before moving on.
+11. **Write annotations** — one annotation per architectural element, no duplicates
 
 ---
 
@@ -391,4 +408,5 @@ Follow these steps in order:
 - Every external and every datastore passes the substitution test — no bullet that stays true when the element's name is replaced by "a store"
 - All external services named in descriptions must have corresponding `@c1:external` annotations
 - All person roles must have `@c1:person` annotations
+- No feature reaches an external it has no business reaching — walk three or four of them before writing, and split whatever component carries the stray edge
 - Any domain-specific or repo-specific jargon in a description must have a corresponding `@lexicon` entry — see the Lexicon section above
