@@ -7,6 +7,7 @@ description: |
   - Loads, validates and saves the feature catalogue
   - Resolves each element a feature names against a workspace snapshot
   - Refuses a catalogue with an unknown version or an unresolved element
+  - Flags a feature reaching externals it has no business reaching
   - Merges regenerations without touching human-reviewed features
 short_desc: Loads and validates the feature catalogue against a workspace snapshot
 uses:
@@ -154,10 +155,61 @@ def dump_catalogue(catalogue: Catalogue) -> str:
     return json.dumps(asdict(catalogue), indent=2, ensure_ascii=False) + "\n"
 
 
-def review_flags(catalogue: Catalogue, entry_points: list[str]) -> list[str]:
+EXTERNAL_REACH_LIMIT = 3
+HUB_EXTERNAL_SHARE = 0.5
+
+
+def _externals_reached(workspace: dict) -> dict[str, list[str]]:
+    """Map each component path to the external systems it reaches, so a feature can be read for what it touches."""
+    systems = workspace.get("model", {}).get("softwareSystems", [])
+    external = {s["id"]: s["name"] for s in systems if "External" in s.get("tags", "")}
+    reached: dict[str, list[str]] = {}
+    for system in systems:
+        for container in system.get("containers", []):
+            for component in container.get("components", []):
+                names = [
+                    external[rel["destinationId"]]
+                    for rel in component.get("relationships", [])
+                    if rel.get("destinationId") in external
+                ]
+                if names:
+                    reached[f"{component['name']} ({container['name']})"] = names
+    return reached
+
+
+def _external_reach_flags(catalogue: Catalogue, workspace: dict) -> list[str]:
+    """Flag a feature that reaches externals it has no business reaching — the sign of a component doing two jobs."""
+    # NOTE: a component lends its edges to every feature naming it, so an over-coarse one shows up here, not in the scan.
+    reached = _externals_reached(workspace)
+    if not reached:
+        return []
+    flags: list[str] = []
+    per_external: dict[str, int] = {}
+    features = catalogue.features()
+    for feature in features:
+        touched = sorted({e for path in feature.components for e in reached.get(path, [])})
+        for name in touched:
+            per_external[name] = per_external.get(name, 0) + 1
+        if len(touched) > EXTERNAL_REACH_LIMIT:
+            flags.append(
+                f"{feature.id}: reaches {len(touched)} external systems "
+                f"({', '.join(touched)}) — is one of its components doing two jobs?"
+            )
+    for name, count in sorted(per_external.items()):
+        if features and count / len(features) > HUB_EXTERNAL_SHARE:
+            flags.append(
+                f"external {name!r} is reached by {count} of {len(features)} features — "
+                "the component in between is probably a hub that wants splitting"
+            )
+    return flags
+
+
+def review_flags(
+    catalogue: Catalogue, entry_points: list[str], workspace: dict | None = None
+) -> list[str]:
     """Advisory findings a human should look at. None of these blocks a load."""
     known = set(entry_points)
-    flags: list[str] = []
+    flags: list[str] = _external_reach_flags(catalogue, workspace) if workspace else []
     for category in catalogue.categories:
         for feature in category.features:
             lowered = f" {feature.name.lower()} "

@@ -5,7 +5,7 @@ container: SeeForce CLI
 description: |
   - Runs `seeforce scan` over the repo
   - Writes .seeforce/workspace.json
-  - Prints advisory warnings: orphans, empty containers, unreadable descriptions
+  - Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions
   - Exits non-zero on a parse error or an unresolved reference
 short_desc: Scans the repo for annotations and writes .seeforce/workspace.json
 uses:
@@ -54,8 +54,9 @@ def scan(path: str, dry_run: bool, output: str | None, extra_extensions: tuple[s
         click.echo("No C4 annotations found.")
         return
 
+    line_counts = c4parser.count_lines(str(root), extensions=extensions)
     try:
-        workspace = c4parser.build(elements, line_counts=c4parser.count_lines(str(root), extensions=extensions))
+        workspace = c4parser.build(elements, line_counts=line_counts)
     except C4ValidationError as exc:
         click.echo(f"Validation error: {exc}", err=True)
         sys.exit(1)
@@ -80,6 +81,10 @@ def scan(path: str, dry_run: bool, output: str | None, extra_extensions: tuple[s
     for warning in c4parser.find_orphans(workspace):
         click.echo(f"Warning: {warning}", err=True)
     for warning in c4parser.find_empty_containers(workspace):
+        click.echo(f"Warning: {warning}", err=True)
+    containers = [e for e in elements if isinstance(e, c4parser.C4Container)]
+    components = [e for e in elements if isinstance(e, c4parser.C4Component)]
+    for warning in c4parser.find_unclaimed_directories(containers, components, line_counts):
         click.echo(f"Warning: {warning}", err=True)
     for warning in c4parser.find_long_short_descriptions(workspace):
         click.echo(f"Warning: {warning}", err=True)

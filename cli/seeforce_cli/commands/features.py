@@ -94,4 +94,4 @@ def features(path: str, as_json: bool):
     # Entry-point discovery is a later slice, so nothing is known to exist yet and every
     # NOTE: claimed id would read as vanished — pass the claims back as known until it lands.
     claimed = sorted({e for f in catalogue.features() for e in f.entry_points})
-    click.echo(_render(catalogue, review_flags(catalogue, entry_points=claimed)))
+    click.echo(_render(catalogue, review_flags(catalogue, entry_points=claimed, workspace=model)))
