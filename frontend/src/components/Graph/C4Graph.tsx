@@ -357,21 +357,11 @@ function C4GraphInner({ focus }: { focus?: Set<string> }) {
       : nodes.filter((n) => (n.data.tags as string[] | undefined)?.some((t) => activeTags.has(t)) ?? false);
     if (!focus?.size) return kept;
     const lit = new Set(kept.filter((n) => focus.has(nodeFocusKey(n.data as Record<string, unknown>))).map((n) => n.id));
-    // NOTE: a feature names components, never the world outside, so an external or person a lit element talks to is lit with it.
-    const outside = new Set(
-      kept
-        .filter((n) => ["external", "person"].includes((n.data.overlay_key as { node_type?: string } | undefined)?.node_type ?? ""))
-        .map((n) => n.id),
-    );
-    for (const edge of edges) {
-      if (outside.has(edge.source) && lit.has(edge.target)) lit.add(edge.source);
-      if (outside.has(edge.target) && lit.has(edge.source)) lit.add(edge.target);
-    }
     return kept.map((n) => {
       const existing = (n as { className?: string }).className ?? "";
       return { ...n, className: `${existing} ${lit.has(n.id) ? "c4-focus-on" : "c4-focus-off"}`.trim() };
     });
-  }, [nodes, edges, activeTags, focus]);
+  }, [nodes, activeTags, focus]);
 
   const displayEdges = useMemo(() => {
     if (activeTags.size === 0) return edges;

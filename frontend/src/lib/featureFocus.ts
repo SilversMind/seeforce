@@ -11,10 +11,30 @@ function systemOfContainer(meta: ProjectMapMeta | undefined): Record<string, str
   return out;
 }
 
+/** The systems each component points at, so an external lights for the feature that reaches it, not for its container. */
+function outsideOfComponent(meta: ProjectMapMeta | undefined): Record<string, string[]> {
+  const systems = meta?.source_json?.model?.softwareSystems ?? [];
+  const named: Record<string, string> = {};
+  for (const system of systems) if (system.id) named[system.id] = system.name;
+  const out: Record<string, string[]> = {};
+  for (const system of systems) {
+    for (const container of system.containers ?? []) {
+      for (const component of container.components ?? []) {
+        const reached = (component.relationships ?? [])
+          .map((rel) => named[rel.destinationId ?? ""])
+          .filter((name): name is string => Boolean(name));
+        if (reached.length) out[`${component.name}|${container.name}`] = reached;
+      }
+    }
+  }
+  return out;
+}
+
 export function focusKeys(feature: CatalogueFeature | null, meta: ProjectMapMeta | undefined): Set<string> {
   const keys = new Set<string>();
   if (!feature) return keys;
   const systems = systemOfContainer(meta);
+  const outside = outsideOfComponent(meta);
   for (const path of feature.components) {
     const match = COMPONENT_PATH.exec(path);
     if (!match) {
@@ -26,6 +46,7 @@ export function focusKeys(feature: CatalogueFeature | null, meta: ProjectMapMeta
     keys.add(`component:${name}|${parent}`);
     keys.add(`container:${parent}`);
     if (systems[parent]) keys.add(`system:${systems[parent]}`);
+    for (const reached of outside[`${name}|${parent}`] ?? []) keys.add(`system:${reached}`);
   }
   return keys;
 }
