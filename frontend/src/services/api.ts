@@ -81,7 +81,18 @@ export interface ProjectMapMeta {
   shared?: boolean;
   owner_username?: string;
   features?: Catalogue;
-  source_json?: { model?: { softwareSystems?: { name: string; containers?: { name: string }[] }[] } };
+  source_json?: { model?: { softwareSystems?: SourceSystem[] } };
+}
+
+export interface SourceComponent {
+  name: string;
+  relationships?: { destinationId?: string }[];
+}
+
+export interface SourceSystem {
+  id?: string;
+  name: string;
+  containers?: { name: string; components?: SourceComponent[] }[];
 }
 
 export async function fetchProjectMap(id: number): Promise<ProjectMapMeta> {

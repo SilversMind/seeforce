@@ -8,6 +8,7 @@ description: |
   - Flags structural drift before the workspace is written:
     - Level-mixing and ambiguous references
     - Orphan elements and containers with no component
+    - Directories inside a container that no component claims
     - Unreadable descriptions
   - Weighs each container and component by the lines of code of the files it owns
 short_desc: Resolves relationships into workspace.json; the structural drift gate
@@ -146,6 +147,46 @@ def find_orphans(workspace: dict) -> list[str]:
                 if not comp.get("relationships") and comp["id"] not in incoming:
                     warnings.append(f"Component '{comp['name']}' (in '{cont['name']}') has no relationships — orphan component")
     return warnings
+
+
+UNCLAIMED_LINES_LIMIT = 2000
+
+
+def find_unclaimed_directories(
+    containers: list[C4Container],
+    components: list[C4Component],
+    line_counts: dict[str, int],
+    limit: int = UNCLAIMED_LINES_LIMIT,
+) -> list[str]:
+    """Return warnings for directories inside a container whose lines no component claims."""
+    # NOTE: lines/component is an average, so a container can look well split while a whole module of it is absent.
+    owned_files = {c.source_file for c in components}
+    owned_dirs = {_parent_dir(c.source_file) for c in components}
+    roots = tuple(f"{_parent_dir(c.source_file)}/" for c in containers if _parent_dir(c.source_file))
+
+    unclaimed: dict[str, float] = {}
+    for path, lines in line_counts.items():
+        if path in owned_files or not path.startswith(roots):
+            continue
+        folder = _parent_dir(path)
+        while folder and folder not in owned_dirs:
+            folder = _parent_dir(folder)
+        if folder in owned_dirs:
+            continue
+        folder = _parent_dir(path)
+        while True:
+            unclaimed[folder] = unclaimed.get(folder, 0) + lines
+            if not folder:
+                break
+            folder = _parent_dir(folder)
+
+    big = {d for d, n in unclaimed.items() if d and n >= limit}
+    deepest = [d for d in big if not any(o != d and o.startswith(f"{d}/") for o in big)]
+    return [
+        f"Directory '{d}' holds {round(unclaimed[d])} lines no component claims — "
+        "a module with no verdict, not a decision to leave it out"
+        for d in sorted(deepest, key=lambda d: -unclaimed[d])
+    ]
 
 
 def find_empty_containers(workspace: dict) -> list[str]:

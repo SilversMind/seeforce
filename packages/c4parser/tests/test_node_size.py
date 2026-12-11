@@ -65,3 +65,20 @@ def test_no_line_counts_leaves_the_workspace_unchanged(tmp_path):
     (tmp_path / "cont.py").write_text(CONTAINER + COMPONENT.format(name="Alpha"))
     workspace = build(scan(str(tmp_path)))
     assert "loc" not in workspace["model"]["softwareSystems"][0]["containers"][0]
+
+
+def test_a_directory_no_component_claims_is_flagged(tmp_path):
+    from c4parser import find_unclaimed_directories
+    from c4parser.types import C4Component, C4Container
+
+    container = C4Container(name="API", system="S", source_file="api/main.py")
+    component = C4Component(name="Payments", container="API", source_file="api/payments/service.py")
+    counts = {
+        "api/main.py": 10,
+        "api/payments/service.py": 500,
+        "api/billing/invoices.py": 3000,
+        "scripts/seed.py": 9000,
+    }
+    warnings = find_unclaimed_directories([container], [component], counts, limit=1000)
+    assert len(warnings) == 1
+    assert "api/billing" in warnings[0]
