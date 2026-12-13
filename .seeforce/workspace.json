@@ -1268,7 +1268,7 @@
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
                 "name": "Delta Reporter",
-                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element",
+                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Pairs an edge with the one running the other way, so a reversal reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element",
                 "short_desc": "Compares two workspace snapshots into an architecture delta",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/delta.py",
@@ -1283,7 +1283,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 361
+                "loc": 392
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
@@ -1328,10 +1328,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1943
+            "loc": 1974
           }
         ],
-        "loc": 10331
+        "loc": 10362
       },
       {
         "id": "github",

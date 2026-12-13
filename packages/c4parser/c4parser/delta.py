@@ -9,6 +9,7 @@ description: |
   - Pairs elements by kind and source file, so a rename reads as a rename
   - Pairs the leftovers by kind and name, so a moved file reads as a move
   - Pairs an edge whose target moved inside the old target, so a requalification reads as one change
+  - Pairs an edge with the one running the other way, so a reversal reads as one change
   - Renders the delta as markdown, one row per changed capability or action
   - Reports catalogue features that lost an element
 short_desc: Compares two workspace snapshots into an architecture delta
@@ -238,6 +239,37 @@ def _nested(inner: str, outer: str, parent_of: dict[str, str]) -> bool:
     return False
 
 
+def _pair_reversals(
+    added: list[Edge], removed: list[Edge]
+) -> tuple[list[EdgeChange], list[Edge], list[Edge]]:
+    """Pair a removed edge with an added one running the other way, so a relation redeclared from the other side reads as one change."""
+    # NOTE: one edge per (source, dest), so the opposite ends match at most one edge and the pairing is never ambiguous.
+    opposite = {(e.source_path, e.dest_path): i for i, e in enumerate(added)}
+    changes: list[EdgeChange] = []
+    paired_added: set[int] = set()
+    paired_removed: set[int] = set()
+    for i, gone in enumerate(removed):
+        j = opposite.get((gone.dest_path, gone.source_path))
+        if j is None:
+            continue
+        new = added[j]
+        paired_added.add(j)
+        paired_removed.add(i)
+        changes.append(EdgeChange(new.source_path, new.dest_path, [
+            FieldChange(
+                "direction",
+                f"{gone.source_path} → {gone.dest_path}",
+                f"{new.source_path} → {new.dest_path}",
+            ),
+            *_edge_fields(gone, new),
+        ]))
+    return (
+        changes,
+        [e for i, e in enumerate(added) if i not in paired_added],
+        [e for i, e in enumerate(removed) if i not in paired_removed],
+    )
+
+
 def _pair_retargets(
     added: list[Edge], removed: list[Edge], parent_of: dict[str, str]
 ) -> tuple[list[EdgeChange], list[Edge], list[Edge]]:
@@ -300,9 +332,10 @@ def diff(base_ws: dict, head_ws: dict) -> Delta:
         if fields := _edge_fields(base_edge, head_edge):
             edges_changed.append(EdgeChange(key[0], key[1], fields))
 
+    reversals, edges_added, edges_removed = _pair_reversals(edges_added, edges_removed)
     parent_of = {e.path: e.parent for e in (*base, *head)}
     retargets, edges_added, edges_removed = _pair_retargets(edges_added, edges_removed, parent_of)
-    edges_changed += retargets
+    edges_changed += reversals + retargets
 
     return Delta(
         added=added,

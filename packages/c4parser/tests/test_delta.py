@@ -538,3 +538,46 @@ def test_a_target_requalified_two_levels_down_pairs_too():
     delta = diff(_ws_edge("sys"), _ws_edge("db-comp", nested=True))
     assert delta.edges_added == [] and delta.edges_removed == []
     assert delta.edges_changed == []
+
+
+def _ws_reversed(rel_description="calls"):
+    """A → B redeclared as B → A, the shape of a relation moved onto the other file."""
+    ws = _ws_two_components()
+    components = ws["model"]["softwareSystems"][0]["containers"][0]["components"]
+    components[0]["relationships"] = []
+    components[1]["relationships"] = [
+        {"destinationId": "c-a", "description": rel_description, "technology": "REST"}
+    ]
+    return ws
+
+
+def test_a_reversed_relation_reads_as_one_change():
+    delta = diff(_ws_two_components(), _ws_reversed())
+    assert delta.edges_added == [] and delta.edges_removed == []
+    change = delta.edges_changed[0]
+    assert (change.source_path, change.dest_path) == ("B (Backend)", "A (Backend)")
+    assert [f.field for f in change.fields] == ["direction"]
+    assert change.fields[0].before == "A (Backend) → B (Backend)"
+    assert change.fields[0].after == "B (Backend) → A (Backend)"
+
+
+def test_a_reversal_that_also_rewrites_the_description_reports_both():
+    delta = diff(_ws_two_components(rel_description="calls"), _ws_reversed(rel_description="polls"))
+    assert [f.field for f in delta.edges_changed[0].fields] == ["direction", "description"]
+
+
+def test_markdown_counts_a_reversal_as_one_changed_relation():
+    md = render_markdown(diff(_ws_two_components(), _ws_reversed()))
+    assert "0 added, 0 removed, 1 changed" in md
+    assert "~ B (Backend) → A (Backend) — direction" in md
+
+
+def test_an_unrelated_addition_is_not_read_as_a_reversal():
+    base, head = _ws_two_components(), _ws_two_components()
+    base["model"]["softwareSystems"][0]["containers"][0]["components"][0]["relationships"] = []
+    head["model"]["softwareSystems"][0]["containers"][0]["components"][1]["relationships"] = [
+        {"destinationId": "c-a", "description": "answers", "technology": "REST"}
+    ]
+    delta = diff(base, head)
+    assert len(delta.edges_added) == 2 and delta.edges_removed == []
+    assert delta.edges_changed == []
