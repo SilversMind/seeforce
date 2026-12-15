@@ -4,7 +4,7 @@ name: CLI Token Exchange
 container: Backend
 technology: Python / Django
 description: |
-  - Sends an unauthenticated caller through the GitHub login first
+  - Sends an unauthenticated caller through the login page first
   - Mints the signed-in user's API token
   - Redirects the browser to the port the local CLI listens on
 short_desc: Mints the API token and redirects it to the waiting local CLI
@@ -27,7 +27,8 @@ def cli_auth(request):
 
     if not request.user.is_authenticated:
         next_url = request.get_full_path()
-        return HttpResponseRedirect(f"/accounts/github/login/?{urlencode({'next': next_url})}")
+        # NOTE: /accounts/login/ serves a password form on-prem and redirects to GitHub in prod.
+        return HttpResponseRedirect(f"/accounts/login/?{urlencode({'next': next_url})}")
 
     if not port or not port.isdigit():
         return HttpResponseBadRequest("Missing or invalid 'port' parameter.")

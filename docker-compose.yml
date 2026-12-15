@@ -4,8 +4,9 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DJANGO_SETTINGS_MODULE: c4_project.settings.dev
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      DJANGO_SETTINGS_MODULE: c4_project.settings.onprem
+      # The address users type in their browser; set it to this host when joining from the network.
+      SEEFORCE_BASE_URL: ${SEEFORCE_BASE_URL:-http://localhost:3000}
       DATABASE_PATH: /app/data/db.sqlite3
     volumes:
       - backend_data:/app/data
@@ -16,6 +17,7 @@ services:
       - "3000:3000"
     environment:
       VITE_API_PROXY: http://backend:8000
+      SEEFORCE_BASE_URL: ${SEEFORCE_BASE_URL:-http://localhost:3000}
     depends_on:
       - backend
 

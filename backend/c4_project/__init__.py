@@ -18,7 +18,7 @@ description: |
 short_desc: Maps a codebase, then explores and enriches the diagram
 uses:
 - SeeForce:
-  - "signs in with GitHub"
+  - "signs in with GitHub, or a password when self-hosted"
   - "imports workspaces"
   - "explores and edits diagrams"
   - "opens share links"

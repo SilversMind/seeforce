@@ -7,6 +7,7 @@ description: |
     - /api/auth/me/ session check
     - /api/auth/logout/
   - Reports whether the user has a GitHub App installation
+  - Tells the login page whether GitHub sign-in is configured at all
   - Returns the GitHub App install/configure URL
 short_desc: Checks the session, logs out and reports GitHub App status
 uses:
@@ -20,16 +21,26 @@ uses:
 
 import os
 
+from django.conf import settings
 from django.contrib.auth import logout as django_logout
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 
+def _github_configured():
+    """False on an on-prem instance started without GitHub credentials, which hides the button."""
+    return bool(settings.SOCIALACCOUNT_PROVIDERS["github"]["APP"]["client_id"])
+
+
 @api_view(["GET"])
+# Open so a signed-out login page can read github_configured; the body still gates the rest.
+@permission_classes([AllowAny])
 def auth_me(request):
     if not request.user.is_authenticated:
-        return Response(status=status.HTTP_401_UNAUTHORIZED)
+        # The login page reads this while signed out, so the flag ships with the 401 too.
+        return Response({"github_configured": _github_configured()}, status=status.HTTP_401_UNAUTHORIZED)
     social = request.user.socialaccount_set.filter(provider="github").first()
     avatar_url = social.extra_data.get("avatar_url", "") if social else ""
     # GitHub redirects installations/new straight to the "configure" screen when
@@ -43,6 +54,7 @@ def auth_me(request):
         # Repo access comes from a GitHub App installation, not the login token.
         "github_app_installed": request.user.github_app_installations.exists(),
         "github_app_install_url": install_url,
+        "github_configured": _github_configured(),
     })
 
 

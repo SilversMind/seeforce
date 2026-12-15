@@ -1,4 +1,4 @@
-"""Preview URL conf: adds allauth's account pages back, since GitHub OAuth cannot reach a preview."""
+"""Account URLs with allauth's password pages routed, for deployments GitHub OAuth cannot reach."""
 
 from django.urls import include, path
 
