@@ -64,6 +64,32 @@ key; there is no such field, and a step carrying one fails the load.
 6. **Never touch a feature that already has a path.** A reviewed path is attested by a commit. If
    one exists and looks wrong, say so to the user; do not rewrite it.
 7. **Never set `reviewed_at`.** A human attests a path, not you.
+8. **Name components, never describe them.** A description writes `the API Client`, never "the
+   client that talks to the backend". If you find yourself writing "the X that Y", X has a C4 name —
+   use it. A reader should never have to guess which box a sentence means.
+9. **`components` is the set of the path's endpoints.** Once a path exists, the feature's
+   `components` list is exactly the components its steps touch, nothing more and nothing less. A
+   name in one and not the other is not a style difference: it is a step you forgot, or a component
+   the feature never uses.
+
+## Where a path ends
+
+A path ends where the feature's `intent` says it ends. Write the intent out as one sentence, then
+read your last step: does it deliver that? "Bring a repo's architecture into the app" is delivered
+when the project is written, not when the credential to read the repo has been minted.
+
+Two tells that you stopped early:
+
+- **The last `comes_back` hands back a token, a handle, a session or an id.** That is the means,
+  never the outcome. Something downstream was going to use it, and that something is a step.
+- **A component in this feature declares `uses:` on an external the path never reaches.** An import
+  from GitHub that never hops to GitHub describes the preparation and calls it the thing. Either
+  trace the hop or be able to say why this path does not take it.
+
+So walk the relationships, do not read one function from top to bottom. At each component, ask which
+of its declared relationships *this* feature exercises, and follow it. Reading a single entry-point
+function end to end makes a path feel finished at the bottom of that function; the walk makes the
+gaps visible, because an untaken relationship is still sitting there.
 
 ## Replies: `comes_back`, not a step
 
@@ -112,3 +138,7 @@ backwards. It adds no relationship, and the map draws no second line for it.
 
 Read the code the path claims. A path assembled from names alone is a guess, and the whole point of
 the layer is that it is not one.
+
+Then read the finished path once as a stranger would, against the intent alone. Every check the
+tooling runs asks whether what you wrote is true; none of them asks whether what you left out
+matters. That one is yours.
