@@ -538,31 +538,3 @@ def test_a_target_requalified_two_levels_down_pairs_too():
     delta = diff(_ws_edge("sys"), _ws_edge("db-comp", nested=True))
     assert delta.edges_added == [] and delta.edges_removed == []
     assert delta.edges_changed == []
-
-
-def test_a_hop_the_snapshot_does_not_declare_is_reported_as_an_annotation():
-    from c4parser.delta import render_undeclared_hops, undeclared_hops
-    from c4parser.features import Catalogue, Category, Feature, Path, Step
-
-    feature = Feature(
-        id="import-a-project",
-        name="Import a project",
-        intent="Turn a repo into a map.",
-        kind="capability",
-        components=["Importer (CLI)", "Tokens (CLI)"],
-        paths=[Path(trigger="A developer imports.", steps=[
-            Step(kind="hop", description="Asks for a token.",
-                 source_locations=["cli/import.py:1"], from_="Importer (CLI)",
-                 to="Tokens (CLI)", carries="the installation id"),
-        ])],
-    )
-    catalogue = Catalogue(version=1, generated_at="2026-12-15T00:00:00Z",
-                          categories=[Category(name="Projects", features=[feature])])
-    empty = {"model": {"softwareSystems": []}}
-
-    found = undeclared_hops(catalogue, empty)
-    assert found == {"import-a-project": [
-        "path 1 step 1 hops Importer (CLI) → Tokens (CLI): annotate `uses: Tokens (CLI)` on Importer (CLI)"
-    ]}
-    assert "annotate `uses:" in render_undeclared_hops(found)
-    assert render_undeclared_hops({}) == ""

@@ -4,11 +4,10 @@ name: MCP Server
 system: SeeForce
 technology: Python / MCP stdio
 description: |
-  - Serves architecture context to AI coding assistants over MCP (stdio):
-    - System overview and component search
-    - File ownership and drift checks for edited files
-    - Static import facts for files
-  - Serves the guides for writing annotations and a feature catalogue
+  - Answers an assistant's questions about the architecture over MCP (stdio):
+    - What the system is, and which component a keyword or a file belongs to
+    - What the edited files declare, and what their imports suggest
+  - Hands an assistant the guide for each thing it can write: annotations, a feature catalogue, a feature's steps
   - Ships as the seeforce-mcp entry point of the seeforce-cli package
 short_desc: Exposes SeeForce architecture context to AI coding assistants via MCP
 uses:
@@ -21,17 +20,20 @@ uses:
 name: Tool Handlers
 container: MCP Server
 description: |
-  - Answers the MCP tools assistants call:
-    - get_context: system overview
-    - find_component: search by keyword
-    - get_file_owner: component owning a file
-    - get_architecture_for_files: drift check for edited files
-  - Serves the guides behind annotate_codebase, catalogue_features and trace_feature
-  - Hands trace_feature the relationships the model declares between a feature's components
+  - Answers the questions an assistant asks about the model:
+    - get_context names the system, its containers and what it answers
+    - find_component returns the elements whose text matches a keyword
+    - get_file_owner returns the component a file belongs to
+    - get_architecture_for_files returns what the edited files declare, for a drift check
+  - Returns a writing guide, unchanged, for each thing an assistant can author:
+    - annotate_codebase returns the C4 annotation guide, with the repo's source appended
+    - catalogue_features returns the guide for writing the feature catalogue
+    - trace_feature returns the tracing guide, the feature, and the relationships its components declare
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
     - Workspace API Client: "loads the project's workspace"
-    - Delta Reporter: "declared relationships"
+    - Delta Reporter: "flattens a workspace into the relationships its annotations declare"
+      short_desc: "reads the declared relations"
 """
 
 """
@@ -294,6 +296,7 @@ short_desc: Answers get_static_facts_for_files with candidate edges
 uses:
 - Workspace API Client: "loads the workspace to resolve candidate edges to known components"
 - Static Facts Extractor: "sends the file paths the assistant asked about, reads back their imports"
+  short_desc: "reads a file's imports"
 - Ownership Inference: "resolves each candidate edge endpoint's owning component"
 """
 @server.tool()

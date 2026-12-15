@@ -100,6 +100,7 @@
                 "id": "rel-seeforce-backend-seeforce-seeforce-cli",
                 "destinationId": "seeforce-seeforce-cli",
                 "description": "redirects the browser to the short-lived local callback server the command runs, carrying the token",
+                "short_desc": "redirects the browser back with the token",
                 "tags": "Relationship"
               }
             ],
@@ -305,12 +306,12 @@
                     "id": "rel-seeforce-backend-cli-token-exchange-seeforce-seeforce-cli-login-command",
                     "destinationId": "seeforce-seeforce-cli-login-command",
                     "description": "redirects the browser to the short-lived local callback server the command runs, carrying the token",
-                    "short_desc": "",
+                    "short_desc": "redirects the browser back with the token",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 40
+                "loc": 41
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -541,7 +542,7 @@
                 "loc": 155
               }
             ],
-            "loc": 2455
+            "loc": 2456
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -571,7 +572,8 @@
               {
                 "id": "rel-seeforce-seeforce-cli-seeforce-mcp-server",
                 "destinationId": "seeforce-mcp-server",
-                "description": "names the server the assistant fetches the annotation guide from; says which component owns an imported file",
+                "description": "- names the server the assistant fetches the annotation guide from\n- says which component owns an imported file",
+                "short_desc": "registers the MCP server, owns an imported file",
                 "tags": "Relationship"
               }
             ],
@@ -589,12 +591,12 @@
                     "id": "rel-seeforce-seeforce-cli-annotate-command-seeforce-mcp-server-tool-handlers",
                     "destinationId": "seeforce-mcp-server-tool-handlers",
                     "description": "names the server the assistant fetches the annotation guide from",
-                    "short_desc": "",
+                    "short_desc": "registers the MCP server",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 25
+                "loc": 26
               },
               {
                 "id": "seeforce-seeforce-cli-bundle-command",
@@ -633,7 +635,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 106
+                "loc": 104
               },
               {
                 "id": "seeforce-seeforce-cli-features-command",
@@ -732,12 +734,12 @@
                     "id": "rel-seeforce-seeforce-cli-scan-command-seeforce-mcp-server-ownership-inference",
                     "destinationId": "seeforce-mcp-server-ownership-inference",
                     "description": "says which component owns an imported file",
-                    "short_desc": "",
+                    "short_desc": "owns an imported file",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 103
+                "loc": 104
               }
             ],
             "loc": 698
@@ -745,7 +747,7 @@
           {
             "id": "seeforce-mcp-server",
             "name": "MCP Server",
-            "description": "- Serves architecture context to AI coding assistants over MCP (stdio):\n  - System overview and component search\n  - File ownership and drift checks for edited files\n  - Static import facts for files\n- Serves the guides for writing annotations and a feature catalogue\n- Ships as the seeforce-mcp entry point of the seeforce-cli package",
+            "description": "- Answers an assistant's questions about the architecture over MCP (stdio):\n  - What the system is, and which component a keyword or a file belongs to\n  - What the edited files declare, and what their imports suggest\n- Hands an assistant the guide for each thing it can write: annotations, a feature catalogue, a feature's steps\n- Ships as the seeforce-mcp entry point of the seeforce-cli package",
             "short_desc": "Exposes SeeForce architecture context to AI coding assistants via MCP",
             "technology": "Python / MCP stdio",
             "source_file": "cli/seeforce_cli/mcp_server.py",
@@ -762,7 +764,8 @@
               {
                 "id": "rel-seeforce-mcp-server-seeforce-annotation-parser",
                 "destinationId": "seeforce-annotation-parser",
-                "description": "declared relationships; sends the file paths the assistant asked about, reads back their imports",
+                "description": "- flattens a workspace into the relationships its annotations declare\n- sends the file paths the assistant asked about, reads back their imports",
+                "short_desc": "reads the declared relations, reads a file's imports",
                 "tags": "Relationship"
               }
             ],
@@ -801,7 +804,7 @@
               {
                 "id": "seeforce-mcp-server-tool-handlers",
                 "name": "Tool Handlers",
-                "description": "- Answers the MCP tools assistants call:\n  - get_context: system overview\n  - find_component: search by keyword\n  - get_file_owner: component owning a file\n  - get_architecture_for_files: drift check for edited files\n- Serves the guides behind annotate_codebase, catalogue_features and trace_feature\n- Hands trace_feature the relationships the model declares between a feature's components",
+                "description": "- Answers the questions an assistant asks about the model:\n  - get_context names the system, its containers and what it answers\n  - find_component returns the elements whose text matches a keyword\n  - get_file_owner returns the component a file belongs to\n  - get_architecture_for_files returns what the edited files declare, for a drift check\n- Returns a writing guide, unchanged, for each thing an assistant can author:\n  - annotate_codebase returns the C4 annotation guide, with the repo's source appended\n  - catalogue_features returns the guide for writing the feature catalogue\n  - trace_feature returns the tracing guide, the feature, and the relationships its components declare",
                 "short_desc": "Implements the MCP tools assistants call to query architecture",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/mcp_server.py",
@@ -818,13 +821,13 @@
                   {
                     "id": "rel-seeforce-mcp-server-tool-handlers-seeforce-annotation-parser-delta-reporter",
                     "destinationId": "seeforce-annotation-parser-delta-reporter",
-                    "description": "declared relationships",
-                    "short_desc": "",
+                    "description": "flattens a workspace into the relationships its annotations declare",
+                    "short_desc": "reads the declared relations",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 236
+                "loc": 237
               },
               {
                 "id": "seeforce-mcp-server-static-facts-query-handler",
@@ -847,7 +850,7 @@
                     "id": "rel-seeforce-mcp-server-static-facts-query-handler-seeforce-annotation-parser-static-facts-extractor",
                     "destinationId": "seeforce-annotation-parser-static-facts-extractor",
                     "description": "sends the file paths the assistant asked about, reads back their imports",
-                    "short_desc": "",
+                    "short_desc": "reads a file's imports",
                     "technology": "",
                     "tags": "Relationship"
                   },
@@ -860,10 +863,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 236
+                "loc": 237
               }
             ],
-            "loc": 705
+            "loc": 708
           },
           {
             "id": "seeforce-frontend",
@@ -1276,7 +1279,7 @@
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 615
+                "loc": 619
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1292,7 +1295,7 @@
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
                 "name": "Delta Reporter",
-                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element\n- Reports a catalogue hop the model no longer declares, as the annotation it wants",
+                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element",
                 "short_desc": "Compares two workspace snapshots into an architecture delta",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/delta.py",
@@ -1307,12 +1310,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 397
+                "loc": 367
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
                 "name": "Feature Catalogue",
-                "description": "- Loads, validates and saves the feature catalogue\n- Reads each feature's ordered path, numbering every step by its position\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Flags a feature reaching externals it has no business reaching\n- Merges regenerations without touching human-reviewed features",
+                "description": "- Loads, validates and saves the feature catalogue\n- Reads each feature's ordered path, numbering every step by its position\n- Names every hop a committed catalogue takes that the current annotations no longer declare\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Flags a feature reaching externals it has no business reaching\n- Merges regenerations without touching human-reviewed features",
                 "short_desc": "Loads and validates the feature catalogue against a workspace snapshot",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/features.py",
@@ -1327,7 +1330,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 359
+                "loc": 389
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1352,10 +1355,10 @@
                 "loc": 295
               }
             ],
-            "loc": 2125
+            "loc": 2129
           }
         ],
-        "loc": 10826
+        "loc": 10834
       },
       {
         "id": "github",

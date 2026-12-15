@@ -6,6 +6,7 @@ technology: Python
 description: |
   - Loads, validates and saves the feature catalogue
   - Reads each feature's ordered path, numbering every step by its position
+  - Names every hop a committed catalogue takes that the current annotations no longer declare
   - Resolves each element a feature names against a workspace snapshot
   - Refuses a catalogue with an unknown version or an unresolved element
   - Flags a feature reaching externals it has no business reaching
@@ -396,3 +397,36 @@ def review_flags(
                         "that discovery no longer finds"
                     )
     return flags
+
+
+def undeclared_hops(catalogue, workspace: dict) -> dict[str, list[str]]:
+    """Every hop the catalogue takes that this workspace does not declare, each with the `uses:` line that would fix it."""
+    declared = relationship_index(workspace)
+    out: dict[str, list[str]] = {}
+    for feature in catalogue.features():
+        for path_number, path in enumerate(feature.paths, start=1):
+            for ordinal, step in enumerate(path.steps, start=1):
+                if step.kind != "hop":
+                    continue
+                source, dest = (step.to, step.from_) if step.reversed_ else (step.from_, step.to)
+                if (source, dest) not in declared:
+                    out.setdefault(feature.id, []).append(
+                        f"path {path_number} step {ordinal} hops {source} → {dest}: "
+                        f"annotate `uses: {dest}` on {source}"
+                    )
+    return out
+
+
+def render_undeclared_hops(undeclared: dict[str, list[str]]) -> str:
+    """Render the proposed annotations. Reports only — nothing here writes or repairs (FR-031b)."""
+    if not undeclared:
+        return ""
+    lines = [
+        "## Hops the model does not declare",
+        "",
+        f"{len(undeclared)} feature(s) read a relationship the annotations do not carry.",
+        "",
+    ]
+    for feature_id, hops in sorted(undeclared.items()):
+        lines += [f"- {feature_id}", *(f"  - {hop}" for hop in hops)]
+    return "\n".join(lines)

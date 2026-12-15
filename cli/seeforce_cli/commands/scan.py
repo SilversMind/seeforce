@@ -20,6 +20,7 @@ uses:
   short_desc: "resolves and assembles the workspace"
 - Static Facts Extractor: "reads the real imports"
 - Ownership Inference: "says which component owns an imported file"
+  short_desc: "owns an imported file"
 """
 import json
 import sys
