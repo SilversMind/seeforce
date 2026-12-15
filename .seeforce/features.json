@@ -27,10 +27,12 @@
           "intent": "Bring a repo's committed architecture into the app without a local checkout.",
           "kind": "capability",
           "components": [
-            "GitHub Import (Backend)",
-            "GitHub App Token Manager (Backend)",
             "Project Library (Frontend)",
             "API Client (Frontend)",
+            "GitHub Import (Backend)",
+            "GitHub App Token Manager (Backend)",
+            "Bundle Ingest (Backend)",
+            "GitHub",
             "Database (Database)"
           ],
           "reviewed_at": null,
@@ -45,8 +47,8 @@
                   "kind": "hop",
                   "from": "Project Library (Frontend)",
                   "to": "API Client (Frontend)",
-                  "carries": "the repository name and the branch the reader typed",
-                  "description": "Hands the chosen repository and branch to the client that talks to the backend.",
+                  "carries": "the repository and the branch the reader typed into the import dialog",
+                  "description": "Hands the chosen repository and branch to the API Client.",
                   "source_locations": [
                     "frontend/src/pages/HomePage.tsx:184"
                   ]
@@ -55,8 +57,8 @@
                   "kind": "hop",
                   "from": "API Client (Frontend)",
                   "to": "GitHub Import (Backend)",
-                  "carries": "an import request for one repository and branch",
-                  "comes_back": "the stored project the map is read from",
+                  "carries": "a POST to api/graph/import/github/ naming the repository and branch",
+                  "comes_back": "the id of the project the map is then read from",
                   "description": "Posts the import request and waits for the project it creates.",
                   "source_locations": [
                     "frontend/src/services/api.ts:386",
@@ -67,11 +69,54 @@
                   "kind": "hop",
                   "from": "GitHub Import (Backend)",
                   "to": "GitHub App Token Manager (Backend)",
-                  "carries": "the repository's owner, to match against the user's installations",
-                  "comes_back": "a short-lived installation token, or none for a public repository",
-                  "description": "Exchanges the owner for a token that can read the repository's contents.",
+                  "carries": "the repository's owner, to pick the matching GitHub App installation",
+                  "comes_back": "a short-lived installation token, or none when no installation covers the repository",
+                  "description": "Asks the GitHub App Token Manager for a credential that can read this repository.",
                   "source_locations": [
                     "backend/apps/graph/views/github_import.py:147"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "GitHub App Token Manager (Backend)",
+                  "to": "GitHub",
+                  "carries": "the installation id, authenticated by a JWT signed with the GitHub App's private key",
+                  "comes_back": "an installation access token, cached for fifty minutes",
+                  "description": "Mints the installation token GitHub will accept on the Contents API.",
+                  "source_locations": [
+                    "backend/apps/graph/github_app.py:61"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "GitHub Import (Backend)",
+                  "to": "GitHub",
+                  "carries": "one Contents API read per .seeforce bundle member, pinned to the chosen branch",
+                  "comes_back": "workspace.json, features.json and the rest of the bundle, exactly as committed",
+                  "description": "Reads the committed .seeforce bundle out of the repository.",
+                  "source_locations": [
+                    "backend/apps/graph/views/github_import.py:82",
+                    "backend/apps/graph/views/github_import.py:152"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "GitHub Import (Backend)",
+                  "to": "Bundle Ingest (Backend)",
+                  "carries": "the decoded bundle, plus the repository and branch it came from",
+                  "description": "Hands the bundle to the single component that writes a project.",
+                  "source_locations": [
+                    "backend/apps/graph/views/github_import.py:156"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Bundle Ingest (Backend)",
+                  "to": "Database (Database)",
+                  "carries": "the ProjectMap row holding the bundle, its owner and its GitHub origin",
+                  "description": "Creates the project, or updates the one already imported from this repository.",
+                  "source_locations": [
+                    "backend/apps/graph/bundle.py:137"
                   ]
                 }
               ]
