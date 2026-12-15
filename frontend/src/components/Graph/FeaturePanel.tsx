@@ -8,10 +8,11 @@ description: |
   - Shows prerequisites apart from capabilities
   - Marks whether a human reviewed a feature or an agent generated it
   - Selecting one lights its components on the current view and recedes the rest
+  - Reads a traced feature's steps in order, each naming what it carries and what comes back
 short_desc: Lists the catalogue beside the map and focuses the view on one feature
 */
 import { useState } from "react";
-import type { Catalogue, CatalogueFeature } from "../../services/api";
+import type { Catalogue, CatalogueFeature, CataloguePath } from "../../services/api";
 
 const MUTED = "var(--c4-sidebar-muted)";
 const BORDER = "1px solid var(--c4-sidebar-border)";
@@ -33,6 +34,24 @@ function ReviewMark({ reviewed }: { reviewed: boolean }) {
     >
       {reviewed ? "reviewed" : "generated"}
     </span>
+  );
+}
+
+function StepList({ path }: { path: CataloguePath }) {
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ fontSize: 10, color: MUTED, fontStyle: "italic" }}>{path.trigger}</div>
+      <ol style={{ margin: "4px 0 0", padding: "0 0 0 18px", fontSize: 10, color: MUTED }}>
+        {path.steps.map((step, index) => (
+          <li key={index} style={{ marginTop: 2 }}>
+            <span style={{ color: "var(--c4-sidebar-text)" }}>{step.description}</span>
+            {step.carries && <span> — carries {step.carries}</span>}
+            {step.comes_back && <span> · back: {step.comes_back}</span>}
+            {step.reversed && <span> · reversed</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -62,11 +81,13 @@ function FeatureRow({ feature, active, onSelect }: {
           <ReviewMark reviewed={feature.reviewed} />
         </div>
         <div style={{ fontSize: 11, color: MUTED, marginTop: 2 }}>{feature.intent}</div>
-        {active && (
+        {active && (feature.paths?.length ? (
+          <StepList path={feature.paths[0]} />
+        ) : (
           <div style={{ fontSize: 10, color: MUTED, marginTop: 4 }}>
             {feature.components.length} elements lit on this view and the levels above it
           </div>
-        )}
+        ))}
       </button>
     </li>
   );

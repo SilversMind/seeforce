@@ -462,6 +462,25 @@ class CataloguePayloadTest(TestCase):
         self.assertIs(feature["reviewed"], True)
         self.assertNotIn("reviewed_at", feature)
 
+    def test_a_path_reaches_the_reader_as_stored(self):
+        from apps.graph.serializers import public_catalogue
+
+        traced = json.loads(json.dumps(SAMPLE_CATALOGUE))
+        path = {
+            "trigger": "A reader opens a project.",
+            "steps": [
+                {
+                    "kind": "action",
+                    "at": "Architecture Visualizer (Frontend)",
+                    "description": "Lays the declared elements out.",
+                    "source_locations": ["frontend/src/pages/GraphView.tsx:1"],
+                }
+            ],
+        }
+        traced["categories"][0]["features"][0]["paths"] = [path]
+        payload = public_catalogue(traced)
+        self.assertEqual(payload["categories"][0]["features"][0]["paths"], [path])
+
     def test_no_catalogue_serves_an_empty_one_rather_than_an_error(self):
         from apps.graph.serializers import public_catalogue
 

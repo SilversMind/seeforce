@@ -6,6 +6,7 @@ description: |
   - Renders System, Container, Component, Person and External nodes
   - Shows each node's name, technology and short description
   - Scales a node and its text with its lines of code, from 1x to 2.4x
+  - Marks a node with the step numbers the selected feature performs in it
 short_desc: Renders System/Container/Component nodes on the graph canvas
 uses:
 - Lexicon: "highlights and links glossary terms found in node description"
@@ -24,6 +25,7 @@ export function ComponentNode({ data }: NodeProps) {
   const hasOverlay = mode === "enriched" && (data.has_overlay as boolean);
   const nav = data.nav as { containerName?: string } | undefined;
   const scale = nodeScale(data);
+  const steps = (data.step_ordinals as number[] | undefined) ?? [];
 
   return (
     <div
@@ -47,6 +49,26 @@ export function ComponentNode({ data }: NodeProps) {
       <Handle id="right-t" type="target" position={Position.Right} />
       <Handle id="right-s" type="source" position={Position.Right} />
       <div style={{ fontWeight: 600, fontSize: 13 * scale, display: "flex", alignItems: "center", gap: 4 }}>
+        {steps.map((ordinal) => (
+          <span
+            key={ordinal}
+            title={`Step ${ordinal} of the selected feature happens here`}
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              lineHeight: "16px",
+              minWidth: 16,
+              height: 16,
+              textAlign: "center",
+              borderRadius: 8,
+              flexShrink: 0,
+              background: "var(--c4-component-border)",
+              color: "var(--c4-component-bg)",
+            }}
+          >
+            {ordinal}
+          </span>
+        ))}
         {label}
         {hasOverlay && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--c4-component-border)", flexShrink: 0 }} />}
       </div>

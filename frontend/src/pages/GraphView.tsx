@@ -13,7 +13,7 @@ short_desc: Per-project screen — hosts the graph, share modal, and current C4 
 uses:
 - Architecture Visualizer:
   - "embeds the graph canvas for the level currently selected in the view store"
-  - "passes the elements the selected feature lights, so the rest of the view recedes"
+  - "passes the elements the selected feature lights and the step number each carries"
   short_desc: "embeds the canvas, passes the lit elements"
 - Feature List: "hands it the catalogue and takes back the feature the reader selected"
 - API Client:
@@ -28,7 +28,7 @@ import useSWR from "swr";
 import { useViewStore } from "../store/viewStore";
 import { C4Graph } from "../components/Graph/C4Graph";
 import { FeaturePanel } from "../components/Graph/FeaturePanel";
-import { focusKeys } from "../lib/featureFocus";
+import { focusKeys, stepOrdinals } from "../lib/featureFocus";
 import { getShareToken, createShareToken, revokeShareToken, fetchProjectMap, type CatalogueFeature } from "../services/api";
 import { BrandMark } from "../components/BrandMark";
 
@@ -126,7 +126,11 @@ export function GraphView() {
     ([projectMapId]) => fetchProjectMap(projectMapId),
   );
 
-  const focus = useMemo(() => focusKeys(feature, meta), [feature, meta]);
+  // One pass per selection: the lit elements and the step numbers they carry come out together.
+  const { focus, ordinals } = useMemo(
+    () => ({ focus: focusKeys(feature, meta), ordinals: stepOrdinals(feature, meta) }),
+    [feature, meta],
+  );
 
   useEffect(() => {
     if (isNaN(projectMapId)) {
@@ -217,7 +221,7 @@ export function GraphView() {
           <FeaturePanel catalogue={meta.features} active={feature} onSelect={setFeature} />
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <C4Graph focus={focus} />
+          <C4Graph focus={focus} ordinals={ordinals} />
         </div>
       </div>
       {shareOpen && <ShareModal projectMapId={projectMapId} onClose={() => setShareOpen(false)} />}

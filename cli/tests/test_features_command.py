@@ -150,3 +150,55 @@ def test_malformed_json_exits_two(tmp_path):
     result = _run(root)
     assert result.exit_code == 2, result.output
     assert "not valid JSON" in result.output
+
+
+def _ws_with_relationship(*components):
+    workspace = _ws(*components)
+    items = workspace["model"]["softwareSystems"][0]["containers"][0]["components"]
+    items[0]["relationships"] = [{"destinationId": items[1]["id"], "description": "asks for a token"}]
+    return workspace
+
+
+def _traced(**over):
+    path = {
+        "trigger": "A developer submits the import form.",
+        "steps": [
+            {"kind": "action", "at": "Importer (SeeForce CLI)",
+             "description": "Rejects a URL that is not a repository.",
+             "source_locations": ["cli/seeforce_cli/commands/import.py:4"]},
+            {"kind": "hop", "from": "Importer (SeeForce CLI)", "to": "Tokens (SeeForce CLI)",
+             "carries": "the installation id", "comes_back": "a short-lived token",
+             "description": "Exchanges the installation for a token.",
+             "source_locations": ["cli/seeforce_cli/commands/import.py:12"]},
+        ],
+    }
+    return _feature(components=["Importer (SeeForce CLI)", "Tokens (SeeForce CLI)"],
+                    paths=[path], **over)
+
+
+def test_a_traced_feature_prints_its_steps_in_order(tmp_path):
+    root = _repo(tmp_path, _ws_with_relationship("Importer", "Tokens"), _catalogue(_traced()))
+    result = _run(root)
+    assert result.exit_code == 0, result.output
+    assert "A developer submits the import form." in result.output
+    first = result.output.index("1. Rejects a URL that is not a repository.")
+    second = result.output.index("2. Exchanges the installation for a token.")
+    assert first < second
+    assert "(the installation id)" in result.output
+    assert "a short-lived token" in result.output
+
+
+def test_an_untraced_feature_prints_no_steps(tmp_path):
+    root = _repo(tmp_path, _ws("Importer"), _catalogue(_feature()))
+    result = _run(root)
+    assert result.exit_code == 0, result.output
+    assert "1." not in result.output
+
+
+def test_a_path_breaking_a_rule_exits_two(tmp_path):
+    broken = _traced()
+    broken["paths"][0]["steps"][1]["to"] = "Ghost (SeeForce CLI)"
+    root = _repo(tmp_path, _ws_with_relationship("Importer", "Tokens"), _catalogue(broken))
+    result = _run(root)
+    assert result.exit_code == 2, result.output
+    assert "step 2" in result.output

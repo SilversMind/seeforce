@@ -21,7 +21,7 @@ uses:
   short_desc: "mounts the change list, selects nodes"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { nodeFocusKey } from "../../lib/featureFocus";
+import { edgeOrdinalKey, nodeFocusKey, type StepOrdinals } from "../../lib/featureFocus";
 import useSWR, { mutate } from "swr";
 import {
   ReactFlow,
@@ -76,10 +76,10 @@ type SidebarTarget =
   | { kind: "node"; node: RFNode }
   | { kind: "edge"; edge: RFEdge };
 
-export function C4Graph({ focus }: { focus?: Set<string> } = {}) {
+export function C4Graph({ focus, ordinals }: { focus?: Set<string>; ordinals?: StepOrdinals } = {}) {
   return (
     <ReactFlowProvider>
-      <C4GraphInner focus={focus} />
+      <C4GraphInner focus={focus} ordinals={ordinals} />
     </ReactFlowProvider>
   );
 }
@@ -89,7 +89,7 @@ export function C4Graph({ focus }: { focus?: Set<string> } = {}) {
  * ReactFlowProvider ancestor — the <ReactFlow> element's own provider
  * doesn't exist yet when a sibling's hooks run.
  */
-function C4GraphInner({ focus }: { focus?: Set<string> }) {
+function C4GraphInner({ focus, ordinals }: { focus?: Set<string>; ordinals?: StepOrdinals }) {
   const viewState = useViewStore();
   const {
     drillToC2,
@@ -359,15 +359,27 @@ function C4GraphInner({ focus }: { focus?: Set<string> }) {
     const lit = new Set(kept.filter((n) => focus.has(nodeFocusKey(n.data as Record<string, unknown>))).map((n) => n.id));
     return kept.map((n) => {
       const existing = (n as { className?: string }).className ?? "";
-      return { ...n, className: `${existing} ${lit.has(n.id) ? "c4-focus-on" : "c4-focus-off"}`.trim() };
+      const steps = ordinals?.nodes[nodeFocusKey(n.data as Record<string, unknown>)];
+      return {
+        ...n,
+        data: steps ? { ...n.data, step_ordinals: steps } : n.data,
+        className: `${existing} ${lit.has(n.id) ? "c4-focus-on" : "c4-focus-off"}`.trim(),
+      };
     });
-  }, [nodes, activeTags, focus]);
+  }, [nodes, activeTags, focus, ordinals]);
 
   const displayEdges = useMemo(() => {
-    if (activeTags.size === 0) return edges;
     const visibleIds = new Set(displayNodes.map((n) => n.id));
-    return edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target));
-  }, [edges, displayNodes, activeTags]);
+    const kept = activeTags.size === 0
+      ? edges
+      : edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target));
+    if (!ordinals) return kept;
+    const keyOf = new Map(displayNodes.map((n) => [n.id, nodeFocusKey(n.data as Record<string, unknown>)]));
+    return kept.map((e) => {
+      const steps = ordinals.edges[edgeOrdinalKey(keyOf.get(e.source) ?? "", keyOf.get(e.target) ?? "")];
+      return steps ? { ...e, data: { ...e.data, step_ordinals: steps } } : e;
+    });
+  }, [edges, displayNodes, activeTags, ordinals]);
 
   return (
     <LexiconContext.Provider value={{ lexicon, setActiveTerm }}>
