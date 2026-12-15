@@ -51,6 +51,23 @@ export interface AuthUser {
   github_app_install_url: string | null;
 }
 
+export interface CatalogueStep {
+  kind: "hop" | "action";
+  description: string;
+  source_locations: string[];
+  from?: string;
+  to?: string;
+  at?: string;
+  reversed?: boolean;
+  carries?: string;
+  comes_back?: string;
+}
+
+export interface CataloguePath {
+  trigger: string;
+  steps: CatalogueStep[];
+}
+
 export interface CatalogueFeature {
   id: string;
   name: string;
@@ -58,6 +75,8 @@ export interface CatalogueFeature {
   kind: "capability" | "prerequisite";
   components: string[];
   reviewed: boolean;
+  /** Ordered readings of the feature. The number a reader sees is a step's position, never a field. */
+  paths?: CataloguePath[];
 }
 
 export interface CatalogueCategory {

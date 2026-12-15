@@ -62,7 +62,15 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
     targetX: tgt.x, targetY: tgt.y, targetPosition: tgt.position,
   });
 
-  const edgeData = data as { overlay_label?: string; short_desc?: string; action_count?: number } | undefined;
+  const edgeData = data as {
+    overlay_label?: string;
+    short_desc?: string;
+    action_count?: number;
+    step_ordinals?: { ordinal: number; reversed: boolean }[];
+  } | undefined;
+  const steps = edgeData?.step_ordinals ?? [];
+  // Dashed only when every number on this line is a reversed traversal, so a mixed line stays readable.
+  const allReversed = steps.length > 0 && steps.every((s) => s.reversed);
   const overlayLabel = edgeData?.overlay_label ?? "";
   const shortLabel = edgeData?.short_desc || (label as string);
   const displayLabel = mode === "enriched" ? (overlayLabel || shortLabel) : shortLabel;
@@ -72,7 +80,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
   const edgeStyle = {
     stroke: changed ? `var(--c4-delta-${delta!.state})` : "var(--c4-edge-stroke)",
     strokeWidth: edgeStrokeWidth(actionCount) + (changed ? 1 : 0),
-    ...(delta?.state === "removed" ? { strokeDasharray: "6 4" } : {}),
+    ...(delta?.state === "removed" ? { strokeDasharray: "6 4" } : allReversed ? { strokeDasharray: "4 3" } : {}),
     // Recessive, not hidden: an unchanged relation stays on the canvas and keeps its label.
     ...(delta?.state === "unchanged" ? { opacity: 0.4 } : {}),
   };
@@ -92,6 +100,40 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
       {/* interactionWidth=0: BaseEdge's own invisible hit-path would otherwise
           paint on top of ours and swallow the hover events before they reach it. */}
       <BaseEdge id={id} path={edgePath} markerEnd="url(#c4-arrow)" interactionWidth={0} style={edgeStyle} />
+      {steps.length > 0 && (
+        <EdgeLabelRenderer>
+          <div
+            style={{
+              position: "absolute",
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY - 14}px)`,
+              display: "flex",
+              gap: 3,
+              pointerEvents: "none",
+            }}
+          >
+            {steps.map(({ ordinal, reversed }) => (
+              <span
+                key={`${ordinal}-${reversed}`}
+                title={reversed ? `Step ${ordinal} — traverses this relationship backwards` : `Step ${ordinal}`}
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  lineHeight: "16px",
+                  minWidth: 16,
+                  height: 16,
+                  textAlign: "center",
+                  borderRadius: 8,
+                  border: "1px solid var(--c4-edge-stroke)",
+                  background: reversed ? "var(--c4-bg, transparent)" : "var(--c4-edge-stroke)",
+                  color: reversed ? "var(--c4-edge-label-text)" : "var(--c4-bg, #fff)",
+                }}
+              >
+                {ordinal}
+              </span>
+            ))}
+          </div>
+        </EdgeLabelRenderer>
+      )}
       {displayLabel && (
         <EdgeLabelRenderer>
           {/* Stays mounted always — toggling mount/unmount on hover makes the
