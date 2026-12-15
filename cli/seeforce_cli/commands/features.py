@@ -6,6 +6,7 @@ description: |
   - Runs `seeforce features`
   - Validates the catalogue against the working tree's model
   - Lists what the repo lets you do, capabilities and prerequisites apart
+  - Prints a traced feature's trigger and its steps in order, numbered by position
   - Exits 2 on a validation failure or a missing model
 short_desc: Validates the feature catalogue and lists what the repo lets you do
 uses:

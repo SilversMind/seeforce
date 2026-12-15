@@ -31,6 +31,7 @@ description: |
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
     - Workspace API Client: "loads the project's workspace"
+    - Delta Reporter: "declared relationships"
 """
 
 """
