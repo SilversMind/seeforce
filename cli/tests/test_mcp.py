@@ -144,3 +144,75 @@ def test_mcp_update_refuses_when_not_installed(tmp_path):
         result = runner.invoke(cli, ["mcp", "update", "--project-path", str(tmp_path)])
     assert result.exit_code != 0
     assert "mcp install" in result.output
+
+
+def _traceable(tmp_path, *, catalogue=True, workspace=True):
+    seeforce = tmp_path / ".seeforce"
+    seeforce.mkdir(exist_ok=True)
+    if workspace:
+        items = [{"id": "c-importer", "name": "Importer"}, {"id": "c-tokens", "name": "Tokens"}]
+        items[0]["relationships"] = [{"destinationId": "c-tokens", "description": "asks for a token"}]
+        (seeforce / "workspace.json").write_text(json.dumps({
+            "model": {"softwareSystems": [
+                {"id": "s", "name": "SeeForce", "containers": [
+                    {"id": "cli", "name": "SeeForce CLI", "components": items}
+                ]}
+            ]}
+        }))
+    if catalogue:
+        (seeforce / "features.json").write_text(json.dumps({
+            "version": 1,
+            "generated_at": "2026-12-15T00:00:00Z",
+            "categories": [{"name": "Projects", "features": [{
+                "id": "import-a-project",
+                "name": "Import a project",
+                "intent": "Turn a repo into a map.",
+                "kind": "capability",
+                "components": ["Importer (SeeForce CLI)", "Tokens (SeeForce CLI)"],
+                "reviewed_at": None,
+                "entry_points": ["cli:import"],
+                "paths": [],
+            }]}],
+        }))
+    return tmp_path
+
+
+def _trace(tmp_path, feature_id="import-a-project"):
+    import asyncio
+
+    from seeforce_cli import mcp_server
+
+    with patch.object(mcp_server, "resolve_project_root", return_value=tmp_path):
+        return asyncio.run(mcp_server.trace_feature(feature_id))
+
+
+def test_trace_feature_serves_the_guide_and_the_declared_relationships(tmp_path):
+    out = _trace(_traceable(tmp_path))
+    assert "Tracing a feature" in out
+    assert '"id": "import-a-project"' in out
+    assert "Importer (SeeForce CLI) → Tokens (SeeForce CLI): asks for a token" in out
+
+
+def test_trace_feature_fails_diagnosably_on_an_unknown_id(tmp_path):
+    out = _trace(_traceable(tmp_path), feature_id="ghost")
+    assert "trace_feature failed" in out
+    assert "import-a-project" in out
+
+
+def test_trace_feature_fails_diagnosably_without_a_catalogue(tmp_path):
+    out = _trace(_traceable(tmp_path, catalogue=False))
+    assert "trace_feature failed" in out
+    assert "catalogue_features" in out
+
+
+def test_trace_feature_fails_diagnosably_without_a_workspace(tmp_path):
+    out = _trace(_traceable(tmp_path, workspace=False))
+    assert "trace_feature failed" in out
+    assert "seeforce scan ." in out
+
+
+def test_trace_feature_writes_nothing(tmp_path):
+    root = _traceable(tmp_path)
+    before = {p.name: p.read_bytes() for p in (root / ".seeforce").iterdir()}
+    _trace(root)
+    assert {p.name: p.read_bytes() for p in (root / ".seeforce").iterdir()} == before

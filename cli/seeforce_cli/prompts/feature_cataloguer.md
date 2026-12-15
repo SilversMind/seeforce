@@ -40,6 +40,11 @@ only signal that separates your output from reviewed content.
 `reviewed_at` is settled. Append new candidates; leave the reviewed ones byte-identical. If a
 reviewed feature now looks wrong, say so to the user instead of changing it.
 
+**Generation never traces.** Write `"paths": []` on every feature you add, and never touch the
+`paths` of a feature that already has one — not even an unreviewed one. A path is written on
+request, one feature at a time, through the `trace_feature` tool, which carries its own guide.
+Tracing during generation would make a regeneration rewrite paths a reader already relied on.
+
 **Anchor each feature on a real entry point.** Read them out of the code — HTTP routes and router
 registrations, CLI commands, MCP tools, page routes — and put the ids a feature is reached through
 in its `entry_points`, as `http:`, `cli:`, `mcp:` or `page:` plus the route, command or tool name.
