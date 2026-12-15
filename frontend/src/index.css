@@ -39,6 +39,10 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--c4-p
   --c4-edge-stroke: #94a3b8;
   --c4-edge-label-text: #475569;
 
+  --c4-step-bg: #0f172a;
+  --c4-step-text: #f8fafc;
+  --c4-step-ring: #ffffff;
+
   --c4-delta-added: #16a34a;
   --c4-delta-modified: #d97706;
   --c4-delta-removed: #dc2626;
@@ -122,6 +126,10 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--c4-p
 
     --c4-edge-stroke: #4e6080;
     --c4-edge-label-text: #94a3b8;
+
+    --c4-step-bg: #e8eef5;
+    --c4-step-text: #0f172a;
+    --c4-step-ring: #0b1220;
 
     --c4-delta-added: #22c55e;
     --c4-delta-modified: #f59e0b;

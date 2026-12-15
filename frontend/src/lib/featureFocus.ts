@@ -90,11 +90,14 @@ export function stepOrdinals(
     if (!step.from || !step.to) return;
     const from = levelKeys(step.from, systems);
     const to = levelKeys(step.to, systems);
-    // One key per level both endpoints answer to; a hop inside one node lands nowhere and draws nothing.
-    for (let level = 0; level < Math.min(from.length, to.length); level += 1) {
-      if (from[level] === to[level]) continue;
-      const key = edgeOrdinalKey(from[level], to[level]);
-      (out.edges[key] ??= []).push({ ordinal, reversed: Boolean(step.reversed) });
+    // NOTE: an external answers one key at every level, so the shorter list repeats its last entry.
+    const at = (keys: string[], level: number) => keys[Math.min(level, keys.length - 1)];
+    for (let level = 0; level < Math.max(from.length, to.length); level += 1) {
+      const source = at(from, level);
+      const dest = at(to, level);
+      // Every step lands exactly once per level: on the edge it crosses, else on the node holding it.
+      if (source === dest) (out.nodes[source] ??= []).push(ordinal);
+      else (out.edges[edgeOrdinalKey(source, dest)] ??= []).push({ ordinal, reversed: Boolean(step.reversed) });
     }
   });
   return out;
