@@ -66,8 +66,14 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
     overlay_label?: string;
     short_desc?: string;
     action_count?: number;
+    label_leans?: boolean;
     step_ordinals?: { ordinal: number; reversed: boolean }[];
   } | undefined;
+  // The normal of src→tgt, so the two edges of a reciprocal pair lean to opposite sides of the same midpoint.
+  const span = Math.hypot(tgt.x - src.x, tgt.y - src.y) || 1;
+  const lean = edgeData?.label_leans ? 20 : 0;
+  const leanX = (-(tgt.y - src.y) / span) * lean;
+  const leanY = ((tgt.x - src.x) / span) * lean;
   const steps = edgeData?.step_ordinals ?? [];
   // Dashed only when every number on this line is a reversed traversal, so a mixed line stays readable.
   const allReversed = steps.length > 0 && steps.every((s) => s.reversed);
@@ -105,7 +111,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
           <div
             style={{
               position: "absolute",
-              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY - 14}px)`,
+              transform: `translate(-50%, -50%) translate(${labelX + leanX}px,${labelY + leanY - 14}px)`,
               display: "flex",
               gap: 3,
               pointerEvents: "none",
@@ -150,7 +156,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
             onMouseLeave={() => setHovered(false)}
             style={{
               position: "absolute",
-              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              transform: `translate(-50%, -50%) translate(${labelX + leanX}px,${labelY + leanY}px)`,
               opacity: hovered || selected || changed ? 1 : 0,
               pointerEvents: hovered || selected ? "all" : "none",
               maxWidth: 260,
