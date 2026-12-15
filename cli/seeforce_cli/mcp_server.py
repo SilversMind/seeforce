@@ -26,7 +26,8 @@ description: |
     - find_component: search by keyword
     - get_file_owner: component owning a file
     - get_architecture_for_files: drift check for edited files
-  - Serves the guides behind annotate_codebase and catalogue_features
+  - Serves the guides behind annotate_codebase, catalogue_features and trace_feature
+  - Hands trace_feature the relationships the model declares between a feature's components
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
     - Workspace API Client: "loads the project's workspace"
@@ -54,10 +55,12 @@ Each project repo should contain a .c4project file with its project UUID.
 
 import asyncio
 import functools
+import json
 import os
 from pathlib import Path
 
 import httpx
+from c4parser.delta import relationship_index
 from c4parser.static_facts import extract_facts
 from mcp.server.mcpserver import MCPServer
 
@@ -75,6 +78,7 @@ from seeforce_cli.mcp_workspace import (
 
 _PROMPT_PATH = Path(__file__).parent / "prompts" / "c4_annotator.md"
 _CATALOGUER_PATH = Path(__file__).parent / "prompts" / "feature_cataloguer.md"
+_TRACER_PATH = Path(__file__).parent / "prompts" / "feature_tracer.md"
 _SOURCE_EXTENSIONS = {".py", ".ts", ".tsx", ".js", ".java", ".go", ".cs", ".rb", ".rs"}
 _EXCLUDE_DIRS = {"node_modules", "__pycache__", ".git", "dist", "build", "vendor", ".venv", "venv", ".env", "tests"}
 
@@ -383,6 +387,54 @@ async def catalogue_features() -> str:
     to validate it. Never set reviewed_at, and never edit a feature that already has one.
     """
     return _CATALOGUER_PATH.read_text(encoding="utf-8")
+
+
+def _read_local(root: Path, name: str, advice: str) -> dict:
+    path = root / ".seeforce" / name
+    if not path.exists():
+        raise FileNotFoundError(f"no {path} — {advice}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _declared_between(workspace: dict, components: list[str]) -> list[str]:
+    """The relationships the model declares between a feature's own components — the facts a hop must match."""
+    inside = set(components)
+    return [
+        f"{src} → {dst}: {edge.description or '(no description annotated)'}"
+        for (src, dst), edge in sorted(relationship_index(workspace).items())
+        if src in inside and dst in inside
+    ]
+
+
+@server.tool()
+@_diagnosable
+async def trace_feature(feature_id: str) -> str:
+    """
+    Returns the SeeForce guide for writing one feature's ordered path — the steps a reader follows
+    to see how that intention travels — plus the feature as stored and the relationships the model
+    declares between its components. Call this when the user asks to trace, order or number the
+    steps of a feature. After receiving the output: write the path into .seeforce/features.json,
+    then run `seeforce features` to validate it. Never invent a relationship the model does not
+    declare, and never touch a feature that already has a path.
+    """
+    root = resolve_project_root()
+    catalogue = _read_local(root, "features.json", "run the catalogue_features tool first")
+    workspace = _read_local(root, "workspace.json", "run `seeforce scan .` first")
+
+    features = [f for c in catalogue.get("categories") or [] for f in c.get("features") or []]
+    feature = next((f for f in features if f.get("id") == feature_id), None)
+    if feature is None:
+        known = ", ".join(sorted(str(f.get("id")) for f in features)) or "none"
+        raise ValueError(f"no feature {feature_id!r} in the catalogue — it holds: {known}")
+
+    declared = _declared_between(workspace, feature.get("components") or [])
+    return "\n\n---\n\n".join([
+        _TRACER_PATH.read_text(encoding="utf-8"),
+        f"## The feature as stored\n\n```json\n{json.dumps(feature, indent=2, ensure_ascii=False)}\n```",
+        "## Relationships the model declares between its components\n\n"
+        + ("\n".join(f"- {line}" for line in declared) if declared
+           else "None. Every hop this path needs must be annotated in the code first."),
+    ])
 
 
 def main():
