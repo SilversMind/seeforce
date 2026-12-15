@@ -571,7 +571,7 @@
               {
                 "id": "rel-seeforce-seeforce-cli-seeforce-mcp-server",
                 "destinationId": "seeforce-mcp-server",
-                "description": "names the server the assistant fetches the annotation guide from",
+                "description": "names the server the assistant fetches the annotation guide from; says which component owns an imported file",
                 "tags": "Relationship"
               }
             ],
@@ -698,7 +698,7 @@
               {
                 "id": "seeforce-seeforce-cli-scan-command",
                 "name": "Scan Command",
-                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions\n- Exits non-zero on a parse error or an unresolved reference",
+                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions\n- On --check-imports, reports component pairs the code imports across and no annotation declares\n- Exits non-zero on a parse error or an unresolved reference",
                 "short_desc": "Scans the repo for annotations and writes .seeforce/workspace.json",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/scan.py",
@@ -719,12 +719,28 @@
                     "short_desc": "resolves and assembles the workspace",
                     "technology": "",
                     "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-seeforce-cli-scan-command-seeforce-annotation-parser-static-facts-extractor",
+                    "destinationId": "seeforce-annotation-parser-static-facts-extractor",
+                    "description": "reads the real imports",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-seeforce-cli-scan-command-seeforce-mcp-server-ownership-inference",
+                    "destinationId": "seeforce-mcp-server-ownership-inference",
+                    "description": "says which component owns an imported file",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
                   }
                 ],
-                "loc": 91
+                "loc": 103
               }
             ],
-            "loc": 686
+            "loc": 698
           },
           {
             "id": "seeforce-mcp-server",
@@ -769,7 +785,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 74
+                "loc": 84
               },
               {
                 "id": "seeforce-mcp-server-ownership-inference",
@@ -780,7 +796,7 @@
                 "source_file": "cli/seeforce_cli/mcp_ownership.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 139
+                "loc": 150
               },
               {
                 "id": "seeforce-mcp-server-tool-handlers",
@@ -808,7 +824,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 225
+                "loc": 236
               },
               {
                 "id": "seeforce-mcp-server-static-facts-query-handler",
@@ -844,10 +860,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 225
+                "loc": 236
               }
             ],
-            "loc": 664
+            "loc": 705
           },
           {
             "id": "seeforce-frontend",
@@ -1339,7 +1355,7 @@
             "loc": 2125
           }
         ],
-        "loc": 10773
+        "loc": 10826
       },
       {
         "id": "github",
