@@ -2,10 +2,12 @@
 from c4parser.builder import (
     build,
     edge_label,
+    find_round_trips,
     find_unreadable_descriptions,
     merge_flows,
 )
 from c4parser.scanner import format_description, scan
+from c4parser.types import C4Component
 
 SYSTEM = '"""\n@c1:system\nname: S\nshort_desc: A system\ndescription: |\n  - Does one thing\n"""\n'
 EXTERNAL = '"""\n@c1:external\nname: E\nshort_desc: An external\ndescription: |\n  - Stores data\n"""\n'
@@ -87,3 +89,18 @@ def test_semicolon_edge_is_flagged(tmp_path):
 def test_merge_flows_dedupes_and_lists():
     assert merge_flows(["reads K"]) == "reads K"
     assert merge_flows(["- reads K\n- writes K", "reads K"]) == "- reads K\n- writes K"
+
+
+def test_two_elements_that_each_use_the_other_are_reported():
+    """A reply belongs to the relation that asked for it, so the backward edge is a warning."""
+    caller = C4Component(name="Login Command", container="CLI", description="- Logs in", uses=["Tokens"])
+    callee = C4Component(name="Tokens", container="Backend", description="- Mints", uses=["Login Command"])
+    warnings = find_round_trips([], [caller, callee])
+    assert len(warnings) == 1
+    assert "'Login Command' and 'Tokens' each declare a relationship to the other" in warnings[0]
+
+
+def test_a_one_way_relationship_is_not_reported():
+    caller = C4Component(name="Login Command", container="CLI", description="- Logs in", uses=["Tokens"])
+    callee = C4Component(name="Tokens", container="Backend", description="- Mints")
+    assert find_round_trips([], [caller, callee]) == []

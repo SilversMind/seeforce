@@ -5,7 +5,7 @@ container: SeeForce CLI
 description: |
   - Runs `seeforce scan` over the repo
   - Writes .seeforce/workspace.json
-  - Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions
+  - Prints advisory warnings: orphans, empty containers, unclaimed directories, round trips, unreadable descriptions
   - On --check-imports, reports component pairs the code imports across and no annotation declares
   - Exits non-zero on a parse error or an unresolved reference
 short_desc: Scans the repo for annotations and writes .seeforce/workspace.json
@@ -93,6 +93,8 @@ def scan(path: str, dry_run: bool, check_imports: bool, output: str | None, extr
     containers = [e for e in elements if isinstance(e, c4parser.C4Container)]
     components = [e for e in elements if isinstance(e, c4parser.C4Component)]
     for warning in c4parser.find_unclaimed_directories(containers, components, line_counts):
+        click.echo(f"Warning: {warning}", err=True)
+    for warning in c4parser.find_round_trips(containers, components):
         click.echo(f"Warning: {warning}", err=True)
     for warning in c4parser.find_long_short_descriptions(workspace):
         click.echo(f"Warning: {warning}", err=True)

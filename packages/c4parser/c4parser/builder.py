@@ -152,6 +152,26 @@ def find_orphans(workspace: dict) -> list[str]:
 UNCLAIMED_LINES_LIMIT = 2000
 
 
+def find_round_trips(containers: list[C4Container], components: list[C4Component]) -> list[str]:
+    """Return warnings for two elements that each declare a relationship to the other."""
+    # NOTE: a reply belongs to the relation that asked for it, so the second edge draws a line the first already covers.
+    uses = {
+        el.name: {_use_name(u).rsplit("/", 1)[-1] for u in el.uses}
+        for el in (*containers, *components)
+    }
+    pairs = sorted({
+        tuple(sorted((name, dest)))
+        for name, dests in uses.items()
+        for dest in dests
+        if dest in uses and name in uses[dest]
+    })
+    return [
+        f"'{a}' and '{b}' each declare a relationship to the other — keep the one the caller makes, "
+        "and say on it what comes back"
+        for a, b in pairs
+    ]
+
+
 def find_unclaimed_directories(
     containers: list[C4Container],
     components: list[C4Component],
