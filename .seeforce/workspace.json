@@ -1311,7 +1311,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 341
+                "loc": 342
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1336,10 +1336,10 @@
                 "loc": 295
               }
             ],
-            "loc": 2107
+            "loc": 2108
           }
         ],
-        "loc": 10722
+        "loc": 10723
       },
       {
         "id": "github",
