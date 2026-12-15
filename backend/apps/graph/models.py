@@ -18,7 +18,7 @@ from django.db import models
 
 """
 @lexicon
-term: project map
+term: ProjectMap
 definition: The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows.
 """
 

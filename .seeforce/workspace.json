@@ -2,12 +2,12 @@
   "name": "SeeForce",
   "lexicon": [
     {
-      "term": "bundle",
-      "definition": "The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map."
+      "term": "ProjectMap",
+      "definition": "The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows."
     },
     {
-      "term": "project map",
-      "definition": "The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows."
+      "term": "bundle",
+      "definition": "The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map."
     }
   ],
   "model": {
