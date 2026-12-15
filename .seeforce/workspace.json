@@ -1,6 +1,15 @@
 {
   "name": "SeeForce",
-  "lexicon": [],
+  "lexicon": [
+    {
+      "term": "bundle",
+      "definition": "The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map."
+    },
+    {
+      "term": "project map",
+      "definition": "The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows."
+    }
+  ],
   "model": {
     "people": [
       {
@@ -58,10 +67,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 150
+                "loc": 155
               }
             ],
-            "loc": 414
+            "loc": 419
           },
           {
             "id": "seeforce-backend",
@@ -122,7 +131,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 147
+                "loc": 152
               },
               {
                 "id": "seeforce-backend-delta-presenter",
@@ -541,7 +550,7 @@
                 "loc": 155
               }
             ],
-            "loc": 2453
+            "loc": 2458
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1331,7 +1340,7 @@
             "loc": 1943
           }
         ],
-        "loc": 10331
+        "loc": 10341
       },
       {
         "id": "github",
