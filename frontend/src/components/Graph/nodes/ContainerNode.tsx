@@ -16,8 +16,9 @@ export function ContainerNode({ data }: NodeProps) {
   return (
     <div
       title={nav ? `Lives in ${nav.systemName} — double-click to view it there` : locTitle(data)}
-      style={{ padding: 16 * scale, background: "var(--c4-container-bg)", border: nav ? "2px dashed var(--c4-container-border)" : "2px solid var(--c4-container-border)", borderRadius: 8, ...nodeBox(data, { width: 200, height: 90, maxWidth: 520 }), color: "var(--c4-container-text)", cursor: nav ? "pointer" : undefined }}
+      style={{ padding: 16 * scale, background: "var(--c4-container-bg)", border: nav ? "2px dashed var(--c4-container-border)" : "2px solid var(--c4-container-border)", borderRadius: 8, position: "relative", ...nodeBox(data, { width: 200, height: 90, maxWidth: 520 }), color: "var(--c4-container-text)", cursor: nav ? "pointer" : undefined }}
     >
+      <StepBadges data={data} />
       <Handle id="top-t" type="target" position={Position.Top} />
       <Handle id="top-s" type="source" position={Position.Top} />
       <Handle id="bottom-t" type="target" position={Position.Bottom} />
@@ -27,7 +28,6 @@ export function ContainerNode({ data }: NodeProps) {
       <Handle id="right-t" type="target" position={Position.Right} />
       <Handle id="right-s" type="source" position={Position.Right} />
       <div style={{ fontWeight: 700, fontSize: 14 * scale, display: "flex", alignItems: "center", gap: 4 }}>
-        <StepBadges data={data} />
         {label}
         {hasOverlay && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--c4-container-border)", flexShrink: 0 }} />}
       </div>

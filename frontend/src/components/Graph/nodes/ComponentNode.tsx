@@ -35,11 +35,13 @@ export function ComponentNode({ data }: NodeProps) {
         background: "var(--c4-component-bg)",
         border: nav ? "1px dashed var(--c4-component-border)" : "1px solid var(--c4-component-border)",
         borderRadius: 6,
+        position: "relative",
         ...nodeBox(data, { width: 160, height: 70, maxWidth: 440 }),
         color: "var(--c4-component-text)",
         cursor: nav ? "pointer" : undefined,
       }}
     >
+      <StepBadges data={data} />
       <Handle id="top-t" type="target" position={Position.Top} />
       <Handle id="top-s" type="source" position={Position.Top} />
       <Handle id="bottom-t" type="target" position={Position.Bottom} />
@@ -49,7 +51,6 @@ export function ComponentNode({ data }: NodeProps) {
       <Handle id="right-t" type="target" position={Position.Right} />
       <Handle id="right-s" type="source" position={Position.Right} />
       <div style={{ fontWeight: 600, fontSize: 13 * scale, display: "flex", alignItems: "center", gap: 4 }}>
-        <StepBadges data={data} />
         {label}
         {hasOverlay && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--c4-component-border)", flexShrink: 0 }} />}
       </div>
