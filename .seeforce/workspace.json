@@ -95,13 +95,6 @@
                 "short_desc": "",
                 "technology": "",
                 "tags": "Relationship"
-              },
-              {
-                "id": "rel-seeforce-backend-seeforce-seeforce-cli",
-                "destinationId": "seeforce-seeforce-cli",
-                "description": "redirects the browser to the short-lived local callback server the command runs, carrying the token",
-                "short_desc": "redirects the browser back with the token",
-                "tags": "Relationship"
               }
             ],
             "components": [
@@ -301,17 +294,9 @@
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
-                  },
-                  {
-                    "id": "rel-seeforce-backend-cli-token-exchange-seeforce-seeforce-cli-login-command",
-                    "destinationId": "seeforce-seeforce-cli-login-command",
-                    "description": "redirects the browser to the short-lived local callback server the command runs, carrying the token",
-                    "short_desc": "redirects the browser back with the token",
-                    "technology": "",
-                    "tags": "Relationship"
                   }
                 ],
-                "loc": 41
+                "loc": 39
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -542,7 +527,7 @@
                 "loc": 155
               }
             ],
-            "loc": 2456
+            "loc": 2454
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -669,7 +654,7 @@
                   {
                     "id": "rel-seeforce-seeforce-cli-login-command-seeforce-backend-cli-token-exchange",
                     "destinationId": "seeforce-backend-cli-token-exchange",
-                    "description": "- runs the OAuth exchange\n- returns the API token",
+                    "description": "- runs the OAuth exchange\n- reads back the API token, redirected to the short-lived local callback server",
                     "short_desc": "exchanges OAuth code for the API token",
                     "technology": "REST",
                     "tags": "Relationship"
@@ -700,7 +685,7 @@
               {
                 "id": "seeforce-seeforce-cli-scan-command",
                 "name": "Scan Command",
-                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions\n- On --check-imports, reports component pairs the code imports across and no annotation declares\n- Exits non-zero on a parse error or an unresolved reference",
+                "description": "- Runs `seeforce scan` over the repo\n- Writes .seeforce/workspace.json\n- Prints advisory warnings: orphans, empty containers, unclaimed directories, round trips, unreadable descriptions\n- On --check-imports, reports component pairs the code imports across and no annotation declares\n- Exits non-zero on a parse error or an unresolved reference",
                 "short_desc": "Scans the repo for annotations and writes .seeforce/workspace.json",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/scan.py",
@@ -739,10 +724,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 104
+                "loc": 106
               }
             ],
-            "loc": 698
+            "loc": 700
           },
           {
             "id": "seeforce-mcp-server",
@@ -1279,7 +1264,7 @@
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 619
+                "loc": 637
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1355,10 +1340,10 @@
                 "loc": 295
               }
             ],
-            "loc": 2129
+            "loc": 2149
           }
         ],
-        "loc": 10854
+        "loc": 10874
       },
       {
         "id": "github",
