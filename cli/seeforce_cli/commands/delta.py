@@ -26,9 +26,9 @@ from c4parser.delta import (
     broken_features,
     diff,
     render_broken_features,
+    render_markdown,
     render_undeclared_hops,
     undeclared_hops,
-    render_markdown,
 )
 from c4parser.exceptions import C4ValidationError
 from c4parser.features import load_catalogue

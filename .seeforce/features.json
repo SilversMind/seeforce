@@ -37,7 +37,46 @@
           "entry_points": [
             "http:api/graph/import/github/"
           ],
-          "paths": []
+          "paths": [
+            {
+              "trigger": "A developer picks a repository and a branch in the project library and submits the import.",
+              "steps": [
+                {
+                  "kind": "hop",
+                  "from": "Project Library (Frontend)",
+                  "to": "API Client (Frontend)",
+                  "carries": "the repository name and the branch the reader typed",
+                  "description": "Hands the chosen repository and branch to the client that talks to the backend.",
+                  "source_locations": [
+                    "frontend/src/pages/HomePage.tsx:184"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "API Client (Frontend)",
+                  "to": "GitHub Import (Backend)",
+                  "carries": "an import request for one repository and branch",
+                  "comes_back": "the stored project the map is read from",
+                  "description": "Posts the import request and waits for the project it creates.",
+                  "source_locations": [
+                    "frontend/src/services/api.ts:386",
+                    "backend/apps/graph/urls.py:18"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "GitHub Import (Backend)",
+                  "to": "GitHub App Token Manager (Backend)",
+                  "carries": "the repository's owner, to match against the user's installations",
+                  "comes_back": "a short-lived installation token, or none for a public repository",
+                  "description": "Exchanges the owner for a token that can read the repository's contents.",
+                  "source_locations": [
+                    "backend/apps/graph/views/github_import.py:147"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "annotate-a-codebase-with-an-agent",

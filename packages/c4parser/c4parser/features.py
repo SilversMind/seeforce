@@ -5,16 +5,21 @@ container: Annotation Parser
 technology: Python
 description: |
   - Loads, validates and saves the feature catalogue
+  - Reads each feature's ordered path, numbering every step by its position
   - Resolves each element a feature names against a workspace snapshot
   - Refuses a catalogue with an unknown version or an unresolved element
   - Flags a feature reaching externals it has no business reaching
   - Merges regenerations without touching human-reviewed features
 short_desc: Loads and validates the feature catalogue against a workspace snapshot
 uses:
-- Delta Reporter: "flattens a workspace snapshot into the element paths the catalogue resolves against"
+- Delta Reporter:
+  - "flattens a workspace snapshot into the element paths the catalogue resolves against"
+  - "indexes the relationships the snapshot declares, so a hop must match one"
+  short_desc: "flattens the snapshot into paths and declared relations"
 """
 import json
 from dataclasses import asdict, dataclass, field
+from itertools import pairwise
 
 from .delta import flatten, relationship_index
 from .exceptions import C4ValidationError
@@ -181,7 +186,7 @@ def _path(
 
     # The ordinal a reader sees is this index plus one; nothing stores or reads an order key.
     parsed = [_step(s, f"{where} step {i + 1}", index, relationships) for i, s in enumerate(steps)]
-    for i, (before, after) in enumerate(zip(parsed, parsed[1:])):
+    for i, (before, after) in enumerate(pairwise(parsed)):
         if before.kind == after.kind == "action" and before.at == after.at:
             raise C4ValidationError(
                 f"{where} step {i + 2} is a second action at {after.at!r} — "

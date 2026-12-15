@@ -541,7 +541,7 @@
                 "loc": 155
               }
             ],
-            "loc": 2453
+            "loc": 2455
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -633,12 +633,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 98
+                "loc": 106
               },
               {
                 "id": "seeforce-seeforce-cli-features-command",
                 "name": "Features Command",
-                "description": "- Runs `seeforce features`\n- Validates the catalogue against the working tree's model\n- Lists what the repo lets you do, capabilities and prerequisites apart\n- Exits 2 on a validation failure or a missing model",
+                "description": "- Runs `seeforce features`\n- Validates the catalogue against the working tree's model\n- Lists what the repo lets you do, capabilities and prerequisites apart\n- Prints a traced feature's trigger and its steps in order, numbered by position\n- Exits 2 on a validation failure or a missing model",
                 "short_desc": "Validates the feature catalogue and lists what the repo lets you do",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/features.py",
@@ -653,7 +653,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 81
+                "loc": 93
               },
               {
                 "id": "seeforce-seeforce-cli-login-command",
@@ -724,7 +724,7 @@
                 "loc": 91
               }
             ],
-            "loc": 666
+            "loc": 686
           },
           {
             "id": "seeforce-mcp-server",
@@ -746,7 +746,7 @@
               {
                 "id": "rel-seeforce-mcp-server-seeforce-annotation-parser",
                 "destinationId": "seeforce-annotation-parser",
-                "description": "sends the file paths the assistant asked about, reads back their imports",
+                "description": "declared relationships; sends the file paths the assistant asked about, reads back their imports",
                 "tags": "Relationship"
               }
             ],
@@ -785,7 +785,7 @@
               {
                 "id": "seeforce-mcp-server-tool-handlers",
                 "name": "Tool Handlers",
-                "description": "- Answers the MCP tools assistants call:\n  - get_context: system overview\n  - find_component: search by keyword\n  - get_file_owner: component owning a file\n  - get_architecture_for_files: drift check for edited files\n- Serves the guides behind annotate_codebase and catalogue_features",
+                "description": "- Answers the MCP tools assistants call:\n  - get_context: system overview\n  - find_component: search by keyword\n  - get_file_owner: component owning a file\n  - get_architecture_for_files: drift check for edited files\n- Serves the guides behind annotate_codebase, catalogue_features and trace_feature\n- Hands trace_feature the relationships the model declares between a feature's components",
                 "short_desc": "Implements the MCP tools assistants call to query architecture",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/mcp_server.py",
@@ -798,9 +798,17 @@
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-mcp-server-tool-handlers-seeforce-annotation-parser-delta-reporter",
+                    "destinationId": "seeforce-annotation-parser-delta-reporter",
+                    "description": "declared relationships",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
                   }
                 ],
-                "loc": 203
+                "loc": 225
               },
               {
                 "id": "seeforce-mcp-server-static-facts-query-handler",
@@ -836,10 +844,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 203
+                "loc": 225
               }
             ],
-            "loc": 619
+            "loc": 664
           },
           {
             "id": "seeforce-frontend",
@@ -918,7 +926,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 542
+                "loc": 554
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -954,13 +962,13 @@
               {
                 "id": "seeforce-frontend-feature-list",
                 "name": "Feature List",
-                "description": "- Lists what the repo lets you do, grouped by category, beside the map\n- Shows prerequisites apart from capabilities\n- Marks whether a human reviewed a feature or an agent generated it\n- Selecting one lights its components on the current view and recedes the rest",
+                "description": "- Lists what the repo lets you do, grouped by category, beside the map\n- Shows prerequisites apart from capabilities\n- Marks whether a human reviewed a feature or an agent generated it\n- Selecting one lights its components on the current view and recedes the rest\n- Reads a traced feature's steps in order, each naming what it carries and what comes back",
                 "short_desc": "Lists the catalogue beside the map and focuses the view on one feature",
                 "technology": "React",
                 "source_file": "frontend/src/components/Graph/FeaturePanel.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 163
+                "loc": 183
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -1008,12 +1016,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 124
+                "loc": 166
               },
               {
                 "id": "seeforce-frontend-node-manager",
                 "name": "Node manager",
-                "description": "- Renders System, Container, Component, Person and External nodes\n- Shows each node's name, technology and short description\n- Scales a node and its text with its lines of code, from 1x to 2.4x",
+                "description": "- Renders System, Container, Component, Person and External nodes\n- Shows each node's name, technology and short description\n- Scales a node and its text with its lines of code, from 1x to 2.4x\n- Marks a node with the step numbers the selected feature performs in it",
                 "short_desc": "Renders System/Container/Component nodes on the graph canvas",
                 "technology": "",
                 "source_file": "frontend/src/components/Graph/nodes/ComponentNode.tsx",
@@ -1028,7 +1036,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 240
+                "loc": 262
               },
               {
                 "id": "seeforce-frontend-auth-context",
@@ -1082,7 +1090,7 @@
                   {
                     "id": "rel-seeforce-frontend-project-workspace-seeforce-frontend-architecture-visualizer",
                     "destinationId": "seeforce-frontend-architecture-visualizer",
-                    "description": "- embeds the graph canvas for the level currently selected in the view store\n- passes the elements the selected feature lights, so the rest of the view recedes",
+                    "description": "- embeds the graph canvas for the level currently selected in the view store\n- passes the elements the selected feature lights and the step number each carries",
                     "short_desc": "embeds the canvas, passes the lit elements",
                     "technology": "",
                     "tags": "Relationship"
@@ -1104,7 +1112,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 261
+                "loc": 265
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1228,10 +1236,10 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 394
+                "loc": 411
               }
             ],
-            "loc": 4236
+            "loc": 4396
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1268,7 +1276,7 @@
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
                 "name": "Delta Reporter",
-                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element",
+                "description": "- Compares the two workspace.json snapshots its caller hands it\n- Reads each element's description and each edge's actions from them\n- Pairs elements by kind and source file, so a rename reads as a rename\n- Pairs the leftovers by kind and name, so a moved file reads as a move\n- Pairs an edge whose target moved inside the old target, so a requalification reads as one change\n- Renders the delta as markdown, one row per changed capability or action\n- Reports catalogue features that lost an element\n- Reports a catalogue hop the model no longer declares, as the annotation it wants",
                 "short_desc": "Compares two workspace snapshots into an architecture delta",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/delta.py",
@@ -1283,12 +1291,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 361
+                "loc": 397
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
                 "name": "Feature Catalogue",
-                "description": "- Loads, validates and saves the feature catalogue\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Flags a feature reaching externals it has no business reaching\n- Merges regenerations without touching human-reviewed features",
+                "description": "- Loads, validates and saves the feature catalogue\n- Reads each feature's ordered path, numbering every step by its position\n- Resolves each element a feature names against a workspace snapshot\n- Refuses a catalogue with an unknown version or an unresolved element\n- Flags a feature reaching externals it has no business reaching\n- Merges regenerations without touching human-reviewed features",
                 "short_desc": "Loads and validates the feature catalogue against a workspace snapshot",
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/features.py",
@@ -1297,13 +1305,13 @@
                   {
                     "id": "rel-seeforce-annotation-parser-feature-catalogue-seeforce-annotation-parser-delta-reporter",
                     "destinationId": "seeforce-annotation-parser-delta-reporter",
-                    "description": "flattens a workspace snapshot into the element paths the catalogue resolves against",
-                    "short_desc": "",
+                    "description": "- flattens a workspace snapshot into the element paths the catalogue resolves against\n- indexes the relationships the snapshot declares, so a hop must match one",
+                    "short_desc": "flattens the snapshot into paths and declared relations",
                     "technology": "",
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 213
+                "loc": 341
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1328,10 +1336,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1943
+            "loc": 2107
           }
         ],
-        "loc": 10331
+        "loc": 10722
       },
       {
         "id": "github",
