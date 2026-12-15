@@ -503,6 +503,7 @@ def build(elements: list[C4Element], line_counts: dict[str, int] | None = None) 
         seen = {r["destinationId"] for r in authored}
         order: list[str] = []
         descriptions: dict[str, list[str]] = {}
+        labels: dict[str, list[str]] = {}
         for comp in cont_node["components"]:
             for rel in comp["relationships"]:
                 dest = element_container.get(rel["destinationId"])
@@ -510,15 +511,18 @@ def build(elements: list[C4Element], line_counts: dict[str, int] | None = None) 
                     continue
                 if dest not in descriptions:
                     descriptions[dest] = []
+                    labels[dest] = []
                     order.append(dest)
                 desc = (rel.get("description") or "").strip()
                 if desc and desc not in descriptions[dest]:
                     descriptions[dest].append(desc)
+                labels[dest].append(edge_label(rel))
         return authored + [
             {
                 "id": f"rel-{cont_id}-{dest}",
                 "destinationId": dest,
-                "description": "; ".join(descriptions[dest]),
+                "description": merge_flows(descriptions[dest]),
+                "short_desc": merge_labels(labels[dest]),
                 "tags": "Relationship",
             }
             for dest in order

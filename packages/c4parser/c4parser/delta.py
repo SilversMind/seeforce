@@ -11,7 +11,6 @@ description: |
   - Pairs an edge whose target moved inside the old target, so a requalification reads as one change
   - Renders the delta as markdown, one row per changed capability or action
   - Reports catalogue features that lost an element
-  - Reports a catalogue hop the model no longer declares, as the annotation it wants
 short_desc: Compares two workspace snapshots into an architecture delta
 uses:
 - Capabilities: "hands it each changed description's before and after text to diff"
@@ -420,39 +419,6 @@ def broken_features(catalogue, delta: Delta) -> dict[str, list[str]]:
         for f in catalogue.features()
         if (lost := sorted(set(f.components) & removed))
     }
-
-
-def undeclared_hops(catalogue, head_ws: dict) -> dict[str, list[str]]:
-    """Catalogue hops this snapshot does not declare, mapped to the annotation each wants — FR-039."""
-    declared = relationship_index(head_ws)
-    out: dict[str, list[str]] = {}
-    for feature in catalogue.features():
-        for path_number, path in enumerate(feature.paths, start=1):
-            for ordinal, step in enumerate(path.steps, start=1):
-                if step.kind != "hop":
-                    continue
-                source, dest = (step.to, step.from_) if step.reversed_ else (step.from_, step.to)
-                if (source, dest) not in declared:
-                    out.setdefault(feature.id, []).append(
-                        f"path {path_number} step {ordinal} hops {source} → {dest}: "
-                        f"annotate `uses: {dest}` on {source}"
-                    )
-    return out
-
-
-def render_undeclared_hops(undeclared: dict[str, list[str]]) -> str:
-    """Render the proposed annotations. Reports only — nothing here writes or repairs (FR-031b)."""
-    if not undeclared:
-        return ""
-    lines = [
-        "## Hops the model does not declare",
-        "",
-        f"{len(undeclared)} feature(s) read a relationship the annotations do not carry.",
-        "",
-    ]
-    for feature_id, hops in sorted(undeclared.items()):
-        lines += [f"- {feature_id}", *(f"  - {hop}" for hop in hops)]
-    return "\n".join(lines)
 
 
 def render_broken_features(broken: dict[str, list[str]]) -> str:
