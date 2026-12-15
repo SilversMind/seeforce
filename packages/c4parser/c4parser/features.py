@@ -195,6 +195,22 @@ def _path(
     return Path(trigger=raw["trigger"], steps=parsed)
 
 
+def _agree(feature_id: str, components: list[str], paths: list[Path]) -> None:
+    """A traced feature's components are exactly the elements its steps touch, so a disagreement names a hole."""
+    # NOTE: the two lists are written independently, so one holding a name the other lacks is the cheapest tell that a step is missing.
+    touched = {e for path in paths for s in path.steps for e in (s.from_, s.to, s.at) if e}
+    if untouched := sorted(set(components) - touched):
+        raise C4ValidationError(
+            f"feature {feature_id!r} lists {', '.join(repr(c) for c in untouched)} in components, "
+            "which no step touches — drop it, or trace the step that uses it"
+        )
+    if unlisted := sorted(touched - set(components)):
+        raise C4ValidationError(
+            f"feature {feature_id!r} steps touch {', '.join(repr(c) for c in unlisted)}, "
+            "which components does not list — add it, components is the set of the path's endpoints"
+        )
+
+
 def _feature(
     raw: dict, index: dict[str, str], relationships: dict[tuple[str, str], object]
 ) -> Feature:
@@ -217,6 +233,12 @@ def _feature(
             f"feature {raw['id']!r} names {', '.join(repr(c) for c in unresolved)}, "
             "which resolve(s) to no model element — regenerate the catalogue against the current model"
         )
+    paths = [
+        _path(p, f"feature {raw['id']!r} path {i + 1}", index, relationships)
+        for i, p in enumerate(raw.get("paths") or [])
+    ]
+    if paths:
+        _agree(raw["id"], components, paths)
     return Feature(
         id=raw["id"],
         name=raw["name"],
@@ -225,10 +247,7 @@ def _feature(
         components=list(components),
         reviewed_at=raw.get("reviewed_at"),
         entry_points=list(raw.get("entry_points") or []),
-        paths=[
-            _path(p, f"feature {raw['id']!r} path {i + 1}", index, relationships)
-            for i, p in enumerate(raw.get("paths") or [])
-        ],
+        paths=paths,
     )
 
 

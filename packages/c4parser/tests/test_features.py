@@ -320,3 +320,18 @@ def test_an_empty_description_or_no_source_locations_raises():
 
 def test_an_order_key_is_never_consulted():
     assert "order" not in dump_catalogue(_load(traced()))
+
+
+def _components(raw, names):
+    raw["categories"][0]["features"][0]["components"] = names
+    return raw
+
+
+def test_a_component_no_step_touches_is_reported():
+    with pytest.raises(C4ValidationError, match="which no step touches"):
+        _load(_components(traced(action()), [IMPORTER, TOKENS]))
+
+
+def test_a_component_the_steps_touch_but_components_omits_is_reported():
+    with pytest.raises(C4ValidationError, match="which components does not list"):
+        _load(_components(traced(), [IMPORTER]))
