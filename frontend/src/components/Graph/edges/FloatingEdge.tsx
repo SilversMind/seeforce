@@ -121,11 +121,15 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
                   lineHeight: "16px",
                   minWidth: 16,
                   height: 16,
+                  padding: "0 3px",
                   textAlign: "center",
                   borderRadius: 8,
-                  border: "1px solid var(--c4-edge-stroke)",
-                  background: reversed ? "var(--c4-bg, transparent)" : "var(--c4-edge-stroke)",
-                  color: reversed ? "var(--c4-edge-label-text)" : "var(--c4-bg, #fff)",
+                  boxShadow: "0 0 0 2px var(--c4-step-ring)",
+                  // A reversed hop keeps the badge's shape and loses its fill, so it reads as the same series.
+                  background: reversed ? "var(--c4-step-ring)" : "var(--c4-step-bg)",
+                  color: reversed ? "var(--c4-step-bg)" : "var(--c4-step-text)",
+                  outline: reversed ? "1.5px solid var(--c4-step-bg)" : undefined,
+                  outlineOffset: reversed ? "-1.5px" : undefined,
                 }}
               >
                 {ordinal}
