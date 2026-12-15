@@ -373,11 +373,25 @@ function C4GraphInner({ focus, ordinals }: { focus?: Set<string>; ordinals?: Ste
     const kept = activeTags.size === 0
       ? edges
       : edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target));
-    if (!ordinals) return kept;
-    const keyOf = new Map(displayNodes.map((n) => [n.id, nodeFocusKey(n.data as Record<string, unknown>)]));
+    const drawn = new Set(kept.map((e) => `${e.source}->${e.target}`));
+    const keyOf = ordinals
+      ? new Map(displayNodes.map((n) => [n.id, nodeFocusKey(n.data as Record<string, unknown>)]))
+      : null;
     return kept.map((e) => {
-      const steps = ordinals.edges[edgeOrdinalKey(keyOf.get(e.source) ?? "", keyOf.get(e.target) ?? "")];
-      return steps ? { ...e, data: { ...e.data, step_ordinals: steps } } : e;
+      // Two nodes that answer each other draw two paths through one midpoint, so each label leans off it.
+      const answered = drawn.has(`${e.target}->${e.source}`);
+      const steps = keyOf && ordinals
+        ? ordinals.edges[edgeOrdinalKey(keyOf.get(e.source) ?? "", keyOf.get(e.target) ?? "")]
+        : undefined;
+      if (!answered && !steps) return e;
+      return {
+        ...e,
+        data: {
+          ...e.data,
+          ...(answered ? { label_leans: true } : {}),
+          ...(steps ? { step_ordinals: steps } : {}),
+        },
+      };
     });
   }, [edges, displayNodes, activeTags, ordinals]);
 
