@@ -59,7 +59,8 @@ WHITENOISE_INDEX_FILE = True
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "../frontend/dist"],
+        # NOTE: templates/ first, so account/login.html overrides allauth's unstyled page.
+        "DIRS": [BASE_DIR / "templates", BASE_DIR / "../frontend/dist"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

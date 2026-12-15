@@ -42,51 +42,22 @@ const GITHUB_FEATURE = {
   desc: "Import and sync your architecture straight from your repo.",
 };
 
-const INPUT_STYLE: React.CSSProperties = {
-  padding: "0.55rem 0.7rem",
-  borderRadius: "6px",
-  border: "1px solid var(--c4-border)",
-  background: "var(--c4-page-bg)",
-  color: "var(--c4-text-primary)",
-  fontSize: "0.95rem",
-};
-
-function PasswordLogin() {
+function PasswordLoginLink() {
   return (
-    <form
-      method="post"
-      action="/accounts/login/"
-      style={{ display: "flex", flexDirection: "column", gap: "0.7rem", width: "17rem" }}
+    <a
+      href="/accounts/login/"
+      style={{
+        padding: "0.65rem 1.4rem",
+        background: "var(--c4-text-primary)",
+        color: "var(--c4-page-bg)",
+        borderRadius: "6px",
+        textDecoration: "none",
+        fontWeight: 600,
+        fontSize: "0.95rem",
+      }}
     >
-      <input name="login" type="text" placeholder="Username" autoComplete="username" required style={INPUT_STYLE} />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        autoComplete="current-password"
-        required
-        style={INPUT_STYLE}
-      />
-      <input type="hidden" name="next" value="/" />
-      <button
-        type="submit"
-        style={{
-          padding: "0.6rem 1.3rem",
-          background: "var(--c4-text-primary)",
-          color: "var(--c4-page-bg)",
-          border: "none",
-          borderRadius: "6px",
-          fontWeight: 600,
-          fontSize: "0.95rem",
-          cursor: "pointer",
-        }}
-      >
-        Sign in
-      </button>
-      <span style={{ color: "var(--c4-text-muted)", fontSize: "0.78rem", textAlign: "center" }}>
-        Accounts are created by the administrator with <code>manage.py createsuperuser</code>.
-      </span>
-    </form>
+      Sign in
+    </a>
   );
 }
 
@@ -181,7 +152,7 @@ export default function LoginPage() {
         </button>
           </>
         ) : (
-          <PasswordLogin />
+          <PasswordLoginLink />
         )}
       </div>
 

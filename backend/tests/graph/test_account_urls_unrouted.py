@@ -4,8 +4,11 @@ import importlib
 import os
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.urls import NoReverseMatch, reverse
+
+User = get_user_model()
 
 PASSWORD_PAGES = [
     "/accounts/signup/",
@@ -90,3 +93,29 @@ class OnpremSettingsTest(TestCase):
         with patch.dict(os.environ, {}, clear=True):
             settings = importlib.reload(importlib.import_module("c4_project.settings.onprem"))
         self.assertEqual(settings.LOGIN_REDIRECT_URL, "http://localhost:3000/")
+
+
+@override_settings(ROOT_URLCONF="c4_project.password_urls")
+class LoginTemplateTest(TestCase):
+    """The project's own account/login.html is the single login surface on a self-hosted instance."""
+
+    def test_our_template_overrides_allauths_own(self):
+        response = Client().get("/accounts/login/")
+        self.assertContains(response, "manage.py createsuperuser")
+
+    def test_form_carries_a_csrf_token(self):
+        """CsrfViewMiddleware is off today, so only the token keeps login working if it comes back."""
+        self.assertContains(Client().get("/accounts/login/"), "name=\"csrfmiddlewaretoken\"")
+
+    def test_a_wrong_password_reports_the_error_on_the_same_page(self):
+        User.objects.create_user(username="dev", password="right-password")
+        response = Client().post("/accounts/login/", {"login": "dev", "password": "wrong-password"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "account/login.html")
+        self.assertContains(response, "manage.py createsuperuser")
+        self.assertRegex(response.content.decode(), r"class=\"errors\"")
+
+    def test_a_right_password_leaves_for_the_app(self):
+        User.objects.create_user(username="dev", password="right-password")
+        response = Client().post("/accounts/login/", {"login": "dev", "password": "right-password"})
+        self.assertEqual(response.status_code, 302)

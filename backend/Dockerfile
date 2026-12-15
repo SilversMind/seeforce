@@ -9,6 +9,7 @@ COPY pyproject.toml ./
 COPY c4_project ./c4_project
 COPY c4parser ./c4parser
 COPY apps ./apps
+COPY templates ./templates
 COPY manage.py ./
 
 RUN pip install --no-cache-dir .
