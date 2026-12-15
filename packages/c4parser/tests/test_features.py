@@ -175,3 +175,148 @@ def test_an_external_most_features_reach_is_flagged_as_a_hub():
 def test_a_feature_touching_no_external_is_not_flagged():
     flags = review_flags(load_catalogue(catalogue(), MODEL), entry_points=["cli:import"], workspace=MODEL)
     assert not any("external" in f for f in flags)
+
+
+def traced_ws():
+    """A workspace with two components and one declared relationship, for the path tests."""
+    workspace = ws("Importer", "Token Manager")
+    components = workspace["model"]["softwareSystems"][0]["containers"][0]["components"]
+    components[0]["relationships"] = [
+        {"destinationId": components[1]["id"], "description": "asks for an installation token"}
+    ]
+    return workspace
+
+
+TRACED = traced_ws()
+IMPORTER = "Importer (SeeForce CLI)"
+TOKENS = "Token Manager (SeeForce CLI)"
+
+
+def hop(**over):
+    step = {
+        "kind": "hop",
+        "from": IMPORTER,
+        "to": TOKENS,
+        "carries": "the installation id",
+        "description": "Exchanges the installation for a token.",
+        "source_locations": ["cli/seeforce_cli/commands/import.py:12"],
+    }
+    step.update(over)
+    return step
+
+
+def action(**over):
+    step = {
+        "kind": "action",
+        "at": IMPORTER,
+        "description": "Rejects a URL that is not a repository.",
+        "source_locations": ["cli/seeforce_cli/commands/import.py:4"],
+    }
+    step.update(over)
+    return step
+
+
+def traced(*steps, trigger="A developer submits the import form."):
+    """A catalogue whose one feature names both components and carries one path."""
+    return catalogue(
+        components=[IMPORTER, TOKENS],
+        paths=[{"trigger": trigger, "steps": list(steps or (action(), hop()))}],
+    )
+
+
+def _load(raw):
+    return load_catalogue(raw, TRACED)
+
+
+def _path_of(raw):
+    return _load(raw).categories[0].features[0].paths[0]
+
+
+def test_a_valid_path_loads_in_order():
+    path = _path_of(traced())
+    assert path.trigger == "A developer submits the import form."
+    assert [s.kind for s in path.steps] == ["action", "hop"]
+    assert path.steps[1].from_ == IMPORTER
+    assert path.steps[1].carries == "the installation id"
+
+
+def test_an_untraced_feature_still_loads():
+    assert _load(catalogue()).categories[0].features[0].paths == []
+
+
+def test_a_traced_catalogue_round_trips():
+    raw = traced(action(), hop(comes_back="a short-lived token"))
+    assert json.loads(dump_catalogue(_load(raw))) == raw
+
+
+def test_a_path_without_a_trigger_raises_naming_the_feature():
+    raw = traced()
+    del raw["categories"][0]["features"][0]["paths"][0]["trigger"]
+    with pytest.raises(C4ValidationError, match="'import-a-project' path 1 has no trigger"):
+        _load(raw)
+
+
+def test_a_path_without_steps_raises():
+    raw = traced()
+    raw["categories"][0]["features"][0]["paths"][0]["steps"] = []
+    with pytest.raises(C4ValidationError, match="path 1 has no steps"):
+        _load(raw)
+
+
+def test_an_unknown_step_kind_raises_naming_the_ordinal():
+    with pytest.raises(C4ValidationError, match="path 1 step 1 has kind 'leap'"):
+        _load(traced(hop(kind="leap")))
+
+
+def test_a_field_the_kind_forbids_raises_naming_the_ordinal():
+    with pytest.raises(C4ValidationError, match="path 1 step 1 is an action but carries 'carries'"):
+        _load(traced(action(carries="a token")))
+    with pytest.raises(C4ValidationError, match="path 1 step 1 is an hop but carries 'at'"):
+        _load(traced(hop(at=IMPORTER)))
+
+
+def test_a_field_the_kind_requires_missing_raises_naming_the_ordinal():
+    raw = hop()
+    del raw["carries"]
+    with pytest.raises(C4ValidationError, match="path 1 step 1 is missing required field"):
+        _load(traced(raw))
+
+
+def test_an_unknown_key_inside_a_step_raises():
+    with pytest.raises(C4ValidationError, match="path 1 step 1 carries unknown key\\(s\\) 'order'"):
+        _load(traced(hop(order=1)))
+
+
+def test_a_step_naming_no_model_element_raises():
+    with pytest.raises(C4ValidationError, match="path 1 step 2 names 'Ghost \\(SeeForce CLI\\)'"):
+        _load(traced(action(), hop(to="Ghost (SeeForce CLI)")))
+
+
+def test_a_hop_the_model_does_not_declare_raises_naming_both_endpoints():
+    with pytest.raises(C4ValidationError, match="annotate the relationship .*Token Manager.*Importer"):
+        _load(traced({**hop(), "from": TOKENS, "to": IMPORTER}))
+
+
+def test_a_reversed_hop_loads_only_against_the_declared_direction():
+    reverse = {"kind": "hop", "from": TOKENS, "to": IMPORTER, "reversed": True,
+               "carries": "the token", "description": "Hands the token back.",
+               "source_locations": ["cli/seeforce_cli/commands/import.py:20"]}
+    assert _path_of(traced(reverse)).steps[0].reversed_ is True
+    with pytest.raises(C4ValidationError, match="does not declare"):
+        _load(traced({**reverse, "from": IMPORTER, "to": TOKENS}))
+
+
+def test_two_consecutive_actions_at_one_component_raise():
+    with pytest.raises(C4ValidationError, match="path 1 step 2 is a second action at 'Importer"):
+        _load(traced(action(), action()))
+
+
+def test_an_empty_description_or_no_source_locations_raises():
+    with pytest.raises(C4ValidationError, match="path 1 step 1 has an empty description"):
+        _load(traced(hop(description="  ")))
+    with pytest.raises(C4ValidationError, match="path 1 step 1 has no source_locations"):
+        _load(traced(hop(source_locations=[])))
+
+
+def test_an_order_key_is_never_consulted():
+    assert "order" not in dump_catalogue(_load(traced()))
