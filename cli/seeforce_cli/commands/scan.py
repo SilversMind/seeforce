@@ -6,6 +6,7 @@ description: |
   - Runs `seeforce scan` over the repo
   - Writes .seeforce/workspace.json
   - Prints advisory warnings: orphans, empty containers, unclaimed directories, unreadable descriptions
+  - On --check-imports, reports component pairs the code imports across and no annotation declares
   - Exits non-zero on a parse error or an unresolved reference
 short_desc: Scans the repo for annotations and writes .seeforce/workspace.json
 uses:
@@ -17,6 +18,8 @@ uses:
   - "resolves the references between parsed elements"
   - "assembles the workspace"
   short_desc: "resolves and assembles the workspace"
+- Static Facts Extractor: "reads the real imports"
+- Ownership Inference: "says which component owns an imported file"
 """
 import json
 import sys
@@ -32,10 +35,14 @@ from c4parser.exceptions import C4ParseError, C4ValidationError
 @click.option("--dry-run", is_flag=True, help="Print workspace JSON without writing file.")
 @click.option("--output", "-o", default=None, help="Output file path (default: <path>/.seeforce/workspace.json).")
 @click.option(
+    "--check-imports", is_flag=True,
+    help="Also report component pairs the code imports across that no annotation declares (slower).",
+)
+@click.option(
     "--ext", "-e", "extra_extensions", multiple=True,
     help=f"Additional file extension to scan, e.g. -e .mjs (defaults: {', '.join(sorted(c4parser.DEFAULT_EXTENSIONS))}).",
 )
-def scan(path: str, dry_run: bool, output: str | None, extra_extensions: tuple[str, ...]):
+def scan(path: str, dry_run: bool, check_imports: bool, output: str | None, extra_extensions: tuple[str, ...]):
     """Scan PATH for C4 annotations and validate the workspace."""
     root = Path(path).resolve()
 
@@ -90,6 +97,11 @@ def scan(path: str, dry_run: bool, output: str | None, extra_extensions: tuple[s
         click.echo(f"Warning: {warning}", err=True)
     for warning in c4parser.find_unreadable_descriptions(workspace):
         click.echo(f"Warning: {warning}", err=True)
+    if check_imports:
+        from seeforce_cli.mcp_ownership import infer_owner
+        from seeforce_cli.mcp_static_facts import undeclared_edges
+        for warning in undeclared_edges(str(root), workspace, infer_owner):
+            click.echo(f"Undeclared: {warning}", err=True)
     click.echo(f"Workspace: {workspace['name']}")
 
     if dry_run:
