@@ -61,12 +61,14 @@ function ProjectCard({
   onDelete,
   onEdit,
   onSync,
+  syncing,
 }: {
   project: ProjectMapMeta;
   onClick: () => void;
   onDelete: () => void;
   onEdit: () => void;
   onSync?: () => void;
+  syncing?: boolean;
 }) {
   function handleDelete(e: React.MouseEvent) {
     e.stopPropagation();
@@ -81,6 +83,7 @@ function ProjectCard({
 
   function handleSync(e: React.MouseEvent) {
     e.stopPropagation();
+    if (syncing) return;
     onSync?.();
   }
 
@@ -108,8 +111,9 @@ function ProjectCard({
         {isGitHub && onSync && (
           <button
             onClick={handleSync}
-            title="Sync from GitHub"
-            style={{ background: "none", border: "none", color: "var(--c4-sidebar-muted)", cursor: "pointer", fontSize: 12, lineHeight: 1, padding: 2 }}
+            title={syncing ? "Syncing…" : "Sync from GitHub"}
+            disabled={syncing}
+            style={{ background: "none", border: "none", color: "var(--c4-sidebar-muted)", cursor: syncing ? "default" : "pointer", fontSize: 12, lineHeight: 1, padding: 2, animation: syncing ? "login-sweep-rotate 0.8s linear infinite" : undefined }}
           >
             ↻
           </button>
@@ -610,14 +614,18 @@ export function HomePage() {
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [newProjectTab, setNewProjectTab] = useState<NewProjectTab>("github");
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncingId, setSyncingId] = useState<number | null>(null);
 
   async function handleSync(id: number) {
     setSyncError(null);
+    setSyncingId(id);
     try {
       await syncFromGitHub(id);
       await mutate("/api/graph/");
     } catch (e) {
       setSyncError(e instanceof Error ? e.message : "Sync failed");
+    } finally {
+      setSyncingId(null);
     }
   }
   const { data: projects, isLoading, error } = useSWR<ProjectMapMeta[]>("/api/graph/", fetchProjectMaps);
@@ -685,6 +693,7 @@ export function HomePage() {
                   onDelete={() => deleteProject(p.id)}
                   onEdit={() => setEditingProject(p)}
                   onSync={p.project_id?.startsWith("github:") ? () => handleSync(p.id) : undefined}
+                  syncing={syncingId === p.id}
                 />
               ))}
             </div>
