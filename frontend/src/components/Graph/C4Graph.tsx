@@ -19,6 +19,7 @@ uses:
   - "mounts the comparison's change list"
   - "selects the node an item names"
   short_desc: "mounts the change list, selects nodes"
+- Step List: "hands it the selected feature's steps, in order"
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeOrdinalKey, nodeFocusKey, type StepOrdinals } from "../../lib/featureFocus";
@@ -58,6 +59,7 @@ import { Breadcrumb } from "../Breadcrumb";
 import { OverlaySidebar } from "./OverlaySidebar";
 import { DeltaSelector } from "./DeltaSelector";
 import { DeltaChangeList } from "./DeltaChangeList";
+import { StepList } from "./StepList";
 import { LexiconBottomPanel } from "./LexiconBottomPanel";
 
 const nodeTypes = {
@@ -417,6 +419,7 @@ function C4GraphInner({ focus, ordinals }: { focus?: Set<string>; ordinals?: Ste
             error={viewError}
           />
         )}
+        {ordinals && <StepList ordinals={ordinals} />}
         {pullRequest != null && summary && (
           <DeltaChangeList
             summary={summary}
