@@ -7,7 +7,6 @@ description: |
   - Attaches each edge to the nearest border point of its nodes
   - Thickens an edge with its number of actions
   - Shows the selected feature's step across an edge in place of the edge's own label
-  - Leans the label of a pair that answers back, so the two do not stack
 short_desc: Renders relationship edges between nodes with floating geometry
 uses:
 - Lexicon: "highlights and links glossary terms found in edge relationship labels"

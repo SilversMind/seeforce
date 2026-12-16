@@ -1024,7 +1024,7 @@
               {
                 "id": "seeforce-frontend-edge-manager",
                 "name": "Edge manager",
-                "description": "- Draws directional relationship edges between nodes\n- Attaches each edge to the nearest border point of its nodes\n- Thickens an edge with its number of actions\n- Shows the selected feature's step across an edge in place of the edge's own label\n- Leans the label of a pair that answers back, so the two do not stack",
+                "description": "- Draws directional relationship edges between nodes\n- Attaches each edge to the nearest border point of its nodes\n- Thickens an edge with its number of actions\n- Shows the selected feature's step across an edge in place of the edge's own label",
                 "short_desc": "Renders relationship edges between nodes with floating geometry",
                 "technology": "",
                 "source_file": "frontend/src/components/Graph/edges/FloatingEdge.tsx",
@@ -1039,7 +1039,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 177
+                "loc": 176
               },
               {
                 "id": "seeforce-frontend-node-manager",
@@ -1262,7 +1262,7 @@
                 "loc": 411
               }
             ],
-            "loc": 4523
+            "loc": 4522
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1362,7 +1362,7 @@
             "loc": 2149
           }
         ],
-        "loc": 10948
+        "loc": 10947
       },
       {
         "id": "github",
