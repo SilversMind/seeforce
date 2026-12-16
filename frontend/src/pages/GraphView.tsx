@@ -114,6 +114,7 @@ export function GraphView() {
   const setGithubMeta = useViewStore((s) => s.setGithubMeta);
   const setPullRequest = useViewStore((s) => s.setPullRequest);
   const pullRequest = useViewStore((s) => s.pullRequest);
+  const storeProjectMapId = useViewStore((s) => s.projectMapId);
   const [searchParams, setSearchParams] = useSearchParams();
   const githubRepo = useViewStore((s) => s.githubRepo);
   const githubBranch = useViewStore((s) => s.githubBranch);
@@ -147,6 +148,8 @@ export function GraphView() {
   }, [projectMapId, searchParams, setPullRequest]);
 
   useEffect(() => {
+    // The store still holds the previous project on the first render after a switch, and its pr belongs to that project.
+    if (storeProjectMapId !== projectMapId) return;
     const inUrl = searchParams.get("pr");
     const selected = pullRequest == null ? null : String(pullRequest);
     if (inUrl === selected) return;
@@ -154,7 +157,7 @@ export function GraphView() {
     if (selected === null) next.delete("pr");
     else next.set("pr", selected);
     setSearchParams(next, { replace: true });
-  }, [pullRequest, searchParams, setSearchParams]);
+  }, [pullRequest, storeProjectMapId, projectMapId, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (meta) {
