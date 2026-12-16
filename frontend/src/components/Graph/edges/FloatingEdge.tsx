@@ -111,7 +111,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
       {/* interactionWidth=0: BaseEdge's own invisible hit-path would otherwise
           paint on top of ours and swallow the hover events before they reach it. */}
       <BaseEdge id={id} path={edgePath} markerEnd="url(#c4-arrow)" interactionWidth={0} style={edgeStyle} />
-      {steps.length > 0 && !stepLabel && (
+      {steps.length > 0 && (
         <EdgeLabelRenderer>
           <div
             style={{
@@ -176,7 +176,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
                     : { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
                 }
               />
-              {actionCount > 1 && (
+              {actionCount > 1 && steps.length === 0 && (
                 <span
                   title={`${actionCount} actions — open the relation to see them all`}
                   style={{ flexShrink: 0, fontSize: 9, fontWeight: 600, padding: "0 4px", borderRadius: 8, border: "1px solid var(--c4-edge-stroke)" }}
