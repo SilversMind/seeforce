@@ -13,6 +13,12 @@ short_desc: Loads and validates the feature catalogue against a workspace snapsh
 uses:
 - Delta Reporter: "flattens a workspace snapshot into the element paths the catalogue resolves against"
 """
+
+"""
+@lexicon
+term: hop
+definition: One step of a feature's path that moves from one component to another, which the workspace must already declare as a relationship in that direction.
+"""
 import json
 from dataclasses import asdict, dataclass, field
 

@@ -8,6 +8,14 @@
     {
       "term": "bundle",
       "definition": "The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map."
+    },
+    {
+      "term": "hop",
+      "definition": "One step of a feature's path that moves from one component to another, which the workspace must already declare as a relationship in that direction."
+    },
+    {
+      "term": "workspace",
+      "definition": "The single JSON document (workspace.json) holding a scanned repository's whole architecture model — its systems, people, containers, components, relationships, lexicon and views — and the only thing the app reads to draw that project's map."
     }
   ],
   "model": {
@@ -1261,7 +1269,7 @@
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 615
+                "loc": 620
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1312,7 +1320,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 213
+                "loc": 218
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1337,10 +1345,10 @@
                 "loc": 295
               }
             ],
-            "loc": 1943
+            "loc": 1953
           }
         ],
-        "loc": 10341
+        "loc": 10351
       },
       {
         "id": "github",
