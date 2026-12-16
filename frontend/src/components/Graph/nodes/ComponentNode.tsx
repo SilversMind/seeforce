@@ -7,12 +7,14 @@ description: |
   - Shows each node's name, technology and short description
   - Scales a node and its text with its lines of code, from 1x to 2.4x
   - Marks a node with the step numbers the selected feature performs in it
+  - Replaces a node's own description with those steps while a feature is selected
 short_desc: Renders System/Container/Component nodes on the graph canvas
 uses:
 - Lexicon: "highlights and links glossary terms found in node description"
 
 */
 import { StepBadges } from "./StepBadges";
+import { stepText, type StepMark } from "../../../lib/featureFocus";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { useGraphMode } from "../../../contexts/GraphModeContext";
 import { DescriptionWithHighlights } from "./DescriptionWithHighlights";
@@ -23,6 +25,7 @@ export function ComponentNode({ data }: NodeProps) {
   const mode = useGraphMode();
   const label = mode === "enriched" ? ((data.overlay_label as string) || (data.label as string)) : (data.label as string);
   const desc = cardText(data, mode);
+  const steps = stepText(data.step_ordinals as StepMark[] | undefined);
   const hasOverlay = mode === "enriched" && (data.has_overlay as boolean);
   const nav = data.nav as { containerName?: string } | undefined;
   const scale = nodeScale(data);
@@ -64,7 +67,7 @@ export function ComponentNode({ data }: NodeProps) {
           {data.technology as string}
         </div>
       )}
-      {desc && <DescriptionWithHighlights text={desc} style={{ fontSize: 10 * scale, color: "var(--c4-component-desc)", marginTop: 4 }} />}
+      {(steps || desc) && <DescriptionWithHighlights text={steps || desc} style={{ fontSize: 10 * scale, color: "var(--c4-component-desc)", marginTop: 4 }} />}
     </div>
   );
 }

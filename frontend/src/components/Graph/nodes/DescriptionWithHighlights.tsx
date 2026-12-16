@@ -12,7 +12,7 @@ export function DescriptionWithHighlights({ text, style }: Props) {
   const segments = highlightTerms(text, lexicon);
 
   return (
-    <div style={style}>
+    <div style={{ whiteSpace: "pre-line", ...style }}>
       {segments.map((seg, i) =>
         seg.type === "text" ? (
           <span key={i}>{seg.content}</span>

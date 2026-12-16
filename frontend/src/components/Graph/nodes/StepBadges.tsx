@@ -1,5 +1,6 @@
 /** The step numbers the selected feature performs inside one node, straddling its top border. */
 import type { CSSProperties } from "react";
+import type { StepMark } from "../../../lib/featureFocus";
 
 const ROW: CSSProperties = {
   position: "absolute",
@@ -27,12 +28,12 @@ const BADGE: CSSProperties = {
 };
 
 export function StepBadges({ data }: { data: Record<string, unknown> }) {
-  const steps = (data.step_ordinals as number[] | undefined) ?? [];
+  const steps = (data.step_ordinals as StepMark[] | undefined) ?? [];
   if (steps.length === 0) return null;
   return (
     <div style={ROW}>
-      {steps.map((ordinal) => (
-        <span key={ordinal} title={`Step ${ordinal} of the selected feature happens in here`} style={BADGE}>
+      {steps.map(({ ordinal, description }) => (
+        <span key={ordinal} title={`Step ${ordinal} — ${description}`} style={BADGE}>
           {ordinal}
         </span>
       ))}
