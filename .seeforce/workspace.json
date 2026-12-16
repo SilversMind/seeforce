@@ -1005,7 +1005,7 @@
               {
                 "id": "seeforce-frontend-edge-manager",
                 "name": "Edge manager",
-                "description": "- Draws directional relationship edges between nodes\n- Attaches each edge to the nearest border point of its nodes\n- Thickens an edge with its number of actions",
+                "description": "- Draws directional relationship edges between nodes\n- Attaches each edge to the nearest border point of its nodes\n- Thickens an edge with its number of actions\n- Shows the selected feature's step across an edge in place of the edge's own label\n- Leans the label of a pair that answers back, so the two do not stack",
                 "short_desc": "Renders relationship edges between nodes with floating geometry",
                 "technology": "",
                 "source_file": "frontend/src/components/Graph/edges/FloatingEdge.tsx",
@@ -1020,12 +1020,12 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 176
+                "loc": 185
               },
               {
                 "id": "seeforce-frontend-node-manager",
                 "name": "Node manager",
-                "description": "- Renders System, Container, Component, Person and External nodes\n- Shows each node's name, technology and short description\n- Scales a node and its text with its lines of code, from 1x to 2.4x\n- Marks a node with the step numbers the selected feature performs in it",
+                "description": "- Renders System, Container, Component, Person and External nodes\n- Shows each node's name, technology and short description\n- Scales a node and its text with its lines of code, from 1x to 2.4x\n- Marks a node with the step numbers the selected feature performs in it\n- Replaces a node's own description with those steps while a feature is selected",
                 "short_desc": "Renders System/Container/Component nodes on the graph canvas",
                 "technology": "",
                 "source_file": "frontend/src/components/Graph/nodes/ComponentNode.tsx",
@@ -1040,7 +1040,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 288
+                "loc": 298
               },
               {
                 "id": "seeforce-frontend-auth-context",
@@ -1243,7 +1243,7 @@
                 "loc": 411
               }
             ],
-            "loc": 4458
+            "loc": 4486
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1343,7 +1343,7 @@
             "loc": 2149
           }
         ],
-        "loc": 10883
+        "loc": 10911
       },
       {
         "id": "github",
