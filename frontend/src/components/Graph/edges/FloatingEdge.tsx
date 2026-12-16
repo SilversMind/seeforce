@@ -96,6 +96,36 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
     ...(delta?.state === "unchanged" ? { opacity: 0.4 } : {}),
   };
 
+  // The badges ride above the label, so a step's number never lands on the words describing it.
+  const stepBadges = steps.length > 0 ? (
+    <div style={{ display: "flex", gap: 3, justifyContent: "center", marginBottom: 2, pointerEvents: "none" }}>
+      {steps.map(({ ordinal, reversed }) => (
+      <span
+        key={`${ordinal}-${reversed}`}
+        title={reversed ? `Step ${ordinal} — traverses this relationship backwards` : `Step ${ordinal}`}
+        style={{
+          fontSize: 10,
+          fontWeight: 700,
+          lineHeight: "16px",
+          minWidth: 16,
+          height: 16,
+          padding: "0 3px",
+          textAlign: "center",
+          borderRadius: 8,
+          boxShadow: "0 0 0 2px var(--c4-step-ring)",
+          // A reversed hop keeps the badge's shape and loses its fill, so it reads as the same series.
+          background: reversed ? "var(--c4-step-ring)" : "var(--c4-step-bg)",
+          color: reversed ? "var(--c4-step-bg)" : "var(--c4-step-text)",
+          outline: reversed ? "1.5px solid var(--c4-step-bg)" : undefined,
+          outlineOffset: reversed ? "-1.5px" : undefined,
+        }}
+      >
+        {ordinal}
+      </span>
+      ))}
+    </div>
+  ) : null;
+
   return (
     <>
       {/* Wider transparent path so hover isn't limited to the thin visible stroke */}
@@ -111,44 +141,6 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
       {/* interactionWidth=0: BaseEdge's own invisible hit-path would otherwise
           paint on top of ours and swallow the hover events before they reach it. */}
       <BaseEdge id={id} path={edgePath} markerEnd="url(#c4-arrow)" interactionWidth={0} style={edgeStyle} />
-      {steps.length > 0 && (
-        <EdgeLabelRenderer>
-          <div
-            style={{
-              position: "absolute",
-              transform: `translate(-50%, -50%) translate(${labelX + leanX}px,${labelY + leanY - 14}px)`,
-              display: "flex",
-              gap: 3,
-              pointerEvents: "none",
-            }}
-          >
-            {steps.map(({ ordinal, reversed }) => (
-              <span
-                key={`${ordinal}-${reversed}`}
-                title={reversed ? `Step ${ordinal} — traverses this relationship backwards` : `Step ${ordinal}`}
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  lineHeight: "16px",
-                  minWidth: 16,
-                  height: 16,
-                  padding: "0 3px",
-                  textAlign: "center",
-                  borderRadius: 8,
-                  boxShadow: "0 0 0 2px var(--c4-step-ring)",
-                  // A reversed hop keeps the badge's shape and loses its fill, so it reads as the same series.
-                  background: reversed ? "var(--c4-step-ring)" : "var(--c4-step-bg)",
-                  color: reversed ? "var(--c4-step-bg)" : "var(--c4-step-text)",
-                  outline: reversed ? "1.5px solid var(--c4-step-bg)" : undefined,
-                  outlineOffset: reversed ? "-1.5px" : undefined,
-                }}
-              >
-                {ordinal}
-              </span>
-            ))}
-          </div>
-        </EdgeLabelRenderer>
-      )}
       {displayLabel && (
         <EdgeLabelRenderer>
           {/* Stays mounted always — toggling mount/unmount on hover makes the
@@ -167,6 +159,7 @@ export function FloatingEdge({ id, source, target, label, data, selected }: Edge
               maxWidth: 260,
             }}
           >
+            {stepBadges}
             <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--c4-edge-label-text)", padding: "1px 4px" }}>
               <DescriptionWithHighlights
                 text={displayLabel}
