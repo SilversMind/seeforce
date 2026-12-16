@@ -55,7 +55,7 @@ export function useWorkspace(view: ViewState): {
           ? buildShareViewUrl(view.shareToken, view.level, view.systemId, view.containerId)
           : buildViewUrl(view.projectMapId, view.level, view.systemId, view.containerId);
 
-  const { data, error, isLoading, mutate } = useSWR<ReactFlowData>(url, fetcher);
+  const { data, error, isLoading, mutate } = useSWR<ReactFlowData>(url, fetcher, { keepPreviousData: true });
 
   const rawNodes = data?.nodes ?? EMPTY_NODES;
   const rawEdges = data?.edges ?? EMPTY_EDGES;
