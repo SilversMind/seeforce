@@ -928,9 +928,17 @@
                     "short_desc": "mounts the change list, selects nodes",
                     "technology": "",
                     "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-frontend-architecture-visualizer-seeforce-frontend-step-list",
+                    "destinationId": "seeforce-frontend-step-list",
+                    "description": "hands it the selected feature's steps, in order",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
                   }
                 ],
-                "loc": 568
+                "loc": 566
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -941,7 +949,7 @@
                 "source_file": "frontend/src/components/Graph/DeltaChangeList.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 129
+                "loc": 124
               },
               {
                 "id": "seeforce-frontend-comparison-selector",
@@ -961,7 +969,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 181
+                "loc": 176
               },
               {
                 "id": "seeforce-frontend-feature-list",
@@ -972,7 +980,7 @@
                 "source_file": "frontend/src/components/Graph/FeaturePanel.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 183
+                "loc": 178
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -1000,7 +1008,18 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 639
+                "loc": 634
+              },
+              {
+                "id": "seeforce-frontend-step-list",
+                "name": "Step List",
+                "description": "- Lists the selected feature's steps in order, so the flow reads without opening the sidebar",
+                "short_desc": "Reads out the selected feature's ordered steps",
+                "technology": "React",
+                "source_file": "frontend/src/components/Graph/StepList.tsx",
+                "tags": "Element,Component",
+                "relationships": [],
+                "loc": 78
               },
               {
                 "id": "seeforce-frontend-edge-manager",
@@ -1243,7 +1262,7 @@
                 "loc": 411
               }
             ],
-            "loc": 4486
+            "loc": 4546
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1343,7 +1362,7 @@
             "loc": 2149
           }
         ],
-        "loc": 10911
+        "loc": 10971
       },
       {
         "id": "github",
