@@ -1144,7 +1144,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 738
+                "loc": 747
               },
               {
                 "id": "seeforce-frontend-shared-map",
@@ -1243,7 +1243,7 @@
                 "loc": 411
               }
             ],
-            "loc": 4449
+            "loc": 4458
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1343,7 +1343,7 @@
             "loc": 2149
           }
         ],
-        "loc": 10874
+        "loc": 10883
       },
       {
         "id": "github",
