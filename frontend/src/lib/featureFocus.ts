@@ -56,14 +56,15 @@ export function focusKeys(feature: CatalogueFeature | null, meta: ProjectMapMeta
   return keys;
 }
 
-export interface EdgeOrdinal {
+export interface StepMark {
   ordinal: number;
+  description: string;
   reversed: boolean;
 }
 
 export interface StepOrdinals {
-  nodes: Record<string, number[]>;
-  edges: Record<string, EdgeOrdinal[]>;
+  nodes: Record<string, StepMark[]>;
+  edges: Record<string, StepMark[]>;
 }
 
 export function edgeOrdinalKey(from: string, to: string): string {
@@ -82,9 +83,9 @@ export function stepOrdinals(
   const systems = systemOfContainer(meta);
 
   path.steps.forEach((step, index) => {
-    const ordinal = index + 1;
+    const mark = { ordinal: index + 1, description: step.description, reversed: Boolean(step.reversed) };
     if (step.kind === "action" && step.at) {
-      for (const key of levelKeys(step.at, systems)) (out.nodes[key] ??= []).push(ordinal);
+      for (const key of levelKeys(step.at, systems)) (out.nodes[key] ??= []).push(mark);
       return;
     }
     if (!step.from || !step.to) return;
@@ -96,8 +97,8 @@ export function stepOrdinals(
       const source = at(from, level);
       const dest = at(to, level);
       // Every step lands exactly once per level: on the edge it crosses, else on the node holding it.
-      if (source === dest) (out.nodes[source] ??= []).push(ordinal);
-      else (out.edges[edgeOrdinalKey(source, dest)] ??= []).push({ ordinal, reversed: Boolean(step.reversed) });
+      if (source === dest) (out.nodes[source] ??= []).push(mark);
+      else (out.edges[edgeOrdinalKey(source, dest)] ??= []).push(mark);
     }
   });
   return out;
@@ -109,4 +110,14 @@ export function nodeFocusKey(data: Record<string, unknown>): string {
   if (key.node_type === "component") return `component:${key.node_name}|${key.container_name ?? ""}`;
   if (key.node_type === "container") return `container:${key.node_name}`;
   return `system:${key.node_name}`;
+}
+
+const NODE_STEP_LINES = 3;
+
+/** What a node or edge says while a feature is selected: its steps, numbered, in place of its own description. */
+export function stepText(marks: StepMark[] | undefined, limit = NODE_STEP_LINES): string {
+  if (!marks || marks.length === 0) return "";
+  const shown = marks.slice(0, limit).map((m) => `${m.ordinal}. ${m.description}`);
+  const rest = marks.length - shown.length;
+  return [...shown, ...(rest > 0 ? [`+${rest} more step${rest > 1 ? "s" : ""} here`] : [])].join("\n");
 }

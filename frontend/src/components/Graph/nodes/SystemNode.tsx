@@ -1,5 +1,6 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { StepBadges } from "./StepBadges";
+import { stepText, type StepMark } from "../../../lib/featureFocus";
 import { useGraphMode } from "../../../contexts/GraphModeContext";
 import { DescriptionWithHighlights } from "./DescriptionWithHighlights";
 import { cardText } from "../../../lib/description";
@@ -9,6 +10,7 @@ export function SystemNode({ data }: NodeProps) {
   const mode = useGraphMode();
   const label = mode === "enriched" ? ((data.overlay_label as string) || (data.label as string)) : (data.label as string);
   const desc = cardText(data, mode);
+  const steps = stepText(data.step_ordinals as StepMark[] | undefined);
   const hasOverlay = mode === "enriched" && (data.has_overlay as boolean);
   const scale = nodeScale(data);
 
@@ -27,7 +29,7 @@ export function SystemNode({ data }: NodeProps) {
         {label}
         {hasOverlay && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--c4-system-border)", flexShrink: 0 }} />}
       </div>
-      {desc && <DescriptionWithHighlights text={desc} style={{ fontSize: 11 * scale, color: "var(--c4-system-desc)", marginTop: 4 }} />}
+      {(steps || desc) && <DescriptionWithHighlights text={steps || desc} style={{ fontSize: 11 * scale, color: "var(--c4-system-desc)", marginTop: 4 }} />}
     </div>
   );
 }
