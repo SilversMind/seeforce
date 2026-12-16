@@ -10,7 +10,7 @@ short_desc: Authenticates via GitHub OAuth and stores the API token locally
 uses:
 - Backend/CLI Token Exchange:
   - "runs the OAuth exchange"
-  - "returns the API token"
+  - "reads back the API token, redirected to the short-lived local callback server"
   short_desc: "exchanges OAuth code for the API token"
   technology: REST
 """

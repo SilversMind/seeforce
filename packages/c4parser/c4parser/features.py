@@ -5,13 +5,18 @@ container: Annotation Parser
 technology: Python
 description: |
   - Loads, validates and saves the feature catalogue
+  - Reads each feature's ordered path, numbering every step by its position
+  - Names every hop a committed catalogue takes that the current annotations no longer declare
   - Resolves each element a feature names against a workspace snapshot
   - Refuses a catalogue with an unknown version or an unresolved element
   - Flags a feature reaching externals it has no business reaching
   - Merges regenerations without touching human-reviewed features
 short_desc: Loads and validates the feature catalogue against a workspace snapshot
 uses:
-- Delta Reporter: "flattens a workspace snapshot into the element paths the catalogue resolves against"
+- Delta Reporter:
+  - "flattens a workspace snapshot into the element paths the catalogue resolves against"
+  - "indexes the relationships the snapshot declares, so a hop must match one"
+  short_desc: "flattens the snapshot into paths and declared relations"
 """
 
 """
@@ -21,8 +26,9 @@ definition: One step of a feature's path that moves from one component to anothe
 """
 import json
 from dataclasses import asdict, dataclass, field
+from itertools import pairwise
 
-from .delta import flatten
+from .delta import flatten, relationship_index
 from .exceptions import C4ValidationError
 
 VERSION = 1
@@ -30,6 +36,33 @@ KINDS = ("capability", "prerequisite")
 REQUIRED_FEATURE_FIELDS = ("id", "name", "intent", "kind", "components")
 # A name joining two intentions is a bag, not a feature — FR-006.
 CONJUNCTIONS = (" and ", " or ", " & ", " + ", ",", "/")
+
+STEP_KINDS = ("hop", "action")
+# Per kind: the keys it requires, then the ones it may carry. Anything else is a load failure.
+STEP_REQUIRED = {"hop": ("from", "to", "carries"), "action": ("at",)}
+STEP_OPTIONAL = {"hop": ("reversed", "comes_back"), "action": ()}
+STEP_COMMON = ("kind", "description", "source_locations")
+
+
+@dataclass
+class Step:
+    """One hop along a declared relationship, or one action inside a component. Numbered by its index."""
+    kind: str
+    description: str
+    source_locations: list[str]
+    from_: str | None = None
+    to: str | None = None
+    at: str | None = None
+    reversed_: bool = False
+    carries: str | None = None
+    comes_back: str | None = None
+
+
+@dataclass
+class Path:
+    """One ordered, linear reading of a feature, from the component that receives the trigger."""
+    trigger: str
+    steps: list[Step] = field(default_factory=list)
 
 
 @dataclass
@@ -42,7 +75,7 @@ class Feature:
     components: list[str]
     reviewed_at: str | None = None
     entry_points: list[str] = field(default_factory=list)
-    paths: list[dict] = field(default_factory=list)
+    paths: list[Path] = field(default_factory=list)
 
     @property
     def reviewed(self) -> bool:
@@ -88,7 +121,106 @@ def _require(raw: dict, keys: tuple[str, ...], what: str) -> None:
         raise C4ValidationError(f"{what} is missing required field(s): {', '.join(missing)}")
 
 
-def _feature(raw: dict, index: dict[str, str]) -> Feature:
+def _step(
+    raw: dict, where: str, index: dict[str, str], relationships: dict[tuple[str, str], object]
+) -> Step:
+    """Validate one step against its kind, the model's elements and the relationships it declares."""
+    if not isinstance(raw, dict):
+        raise C4ValidationError(f"{where} must be a JSON object, got {type(raw).__name__}")
+    kind = raw.get("kind")
+    if kind not in STEP_KINDS:
+        raise C4ValidationError(
+            f"{where} has kind {kind!r} — expected one of {', '.join(STEP_KINDS)}"
+        )
+
+    known = {*STEP_COMMON, *STEP_REQUIRED[kind], *STEP_OPTIONAL[kind]}
+    every = {*STEP_COMMON, *(k for d in (STEP_REQUIRED, STEP_OPTIONAL) for ks in d.values() for k in ks)}
+    if forbidden := sorted((set(raw) & every) - known):
+        raise C4ValidationError(
+            f"{where} is an {kind} but carries {', '.join(repr(k) for k in forbidden)}, "
+            f"which only a {'hop' if kind == 'action' else 'action'} may carry"
+        )
+    if unknown := sorted(set(raw) - every):
+        raise C4ValidationError(
+            f"{where} carries unknown key(s) {', '.join(repr(k) for k in unknown)} — "
+            "a key the reader ignores is a step nobody is told about"
+        )
+    _require(raw, (*STEP_COMMON, *STEP_REQUIRED[kind]), where)
+
+    if not str(raw["description"]).strip():
+        raise C4ValidationError(f"{where} has an empty description — every step reads on its own")
+    locations = raw["source_locations"]
+    if not isinstance(locations, list) or not locations:
+        raise C4ValidationError(f"{where} has no source_locations — a step names the code it reads")
+
+    named = [raw[k] for k in STEP_REQUIRED[kind] if k in ("from", "to", "at")]
+    if unresolved := [n for n in named if n not in index]:
+        raise C4ValidationError(
+            f"{where} names {', '.join(repr(n) for n in unresolved)}, "
+            "which resolve(s) to no model element — regenerate the catalogue against the current model"
+        )
+    if kind == "hop":
+        source, dest = raw["from"], raw["to"]
+        declared = (dest, source) if raw.get("reversed") else (source, dest)
+        if declared not in relationships:
+            raise C4ValidationError(
+                f"{where} hops {source!r} → {dest!r}, which the model does not declare — "
+                f"annotate the relationship {declared[0]!r} → {declared[1]!r} first"
+            )
+    return Step(
+        kind=kind,
+        description=raw["description"],
+        source_locations=list(locations),
+        from_=raw.get("from"),
+        to=raw.get("to"),
+        at=raw.get("at"),
+        reversed_=bool(raw.get("reversed")),
+        carries=raw.get("carries"),
+        comes_back=raw.get("comes_back"),
+    )
+
+
+def _path(
+    raw: dict, where: str, index: dict[str, str], relationships: dict[tuple[str, str], object]
+) -> Path:
+    if not isinstance(raw, dict):
+        raise C4ValidationError(f"{where} must be a JSON object, got {type(raw).__name__}")
+    if not str(raw.get("trigger") or "").strip():
+        raise C4ValidationError(f"{where} has no trigger — a path names the action that starts it")
+    steps = raw.get("steps")
+    if not isinstance(steps, list) or not steps:
+        raise C4ValidationError(f"{where} has no steps — an empty path is a load failure, not a path")
+
+    # The ordinal a reader sees is this index plus one; nothing stores or reads an order key.
+    parsed = [_step(s, f"{where} step {i + 1}", index, relationships) for i, s in enumerate(steps)]
+    for i, (before, after) in enumerate(pairwise(parsed)):
+        if before.kind == after.kind == "action" and before.at == after.at:
+            raise C4ValidationError(
+                f"{where} step {i + 2} is a second action at {after.at!r} — "
+                "two actions in one component belong on the view below it"
+            )
+    return Path(trigger=raw["trigger"], steps=parsed)
+
+
+def _agree(feature_id: str, components: list[str], paths: list[Path]) -> None:
+    """A traced feature's components are exactly the elements its steps touch, so a disagreement names a hole."""
+    # NOTE: the two lists are written independently, so one holding a name the other lacks is the cheapest tell that a step is missing.
+    touched = {e for path in paths for s in path.steps for e in (s.from_, s.to, s.at) if e}
+    if untouched := sorted(set(components) - touched):
+        raise C4ValidationError(
+            f"feature {feature_id!r} lists {', '.join(repr(c) for c in untouched)} in components, "
+            "which no step touches — drop it, or trace the step that uses it"
+        )
+    if unlisted := sorted(touched - set(components)):
+        raise C4ValidationError(
+            f"feature {feature_id!r} steps touch {', '.join(repr(c) for c in unlisted)}, "
+            "which components does not list — add it, components is the set of the path's endpoints"
+        )
+
+
+def _feature(
+    raw: dict, index: dict[str, str], relationships: dict[tuple[str, str], object]
+) -> Feature:
     if not isinstance(raw, dict):
         raise C4ValidationError(f"a feature must be a JSON object, got {type(raw).__name__}")
     _require(raw, REQUIRED_FEATURE_FIELDS, f"feature {raw.get('id') or '<no id>'!r}")
@@ -108,6 +240,12 @@ def _feature(raw: dict, index: dict[str, str]) -> Feature:
             f"feature {raw['id']!r} names {', '.join(repr(c) for c in unresolved)}, "
             "which resolve(s) to no model element — regenerate the catalogue against the current model"
         )
+    paths = [
+        _path(p, f"feature {raw['id']!r} path {i + 1}", index, relationships)
+        for i, p in enumerate(raw.get("paths") or [])
+    ]
+    if paths:
+        _agree(raw["id"], components, paths)
     return Feature(
         id=raw["id"],
         name=raw["name"],
@@ -116,7 +254,7 @@ def _feature(raw: dict, index: dict[str, str]) -> Feature:
         components=list(components),
         reviewed_at=raw.get("reviewed_at"),
         entry_points=list(raw.get("entry_points") or []),
-        paths=list(raw.get("paths") or []),
+        paths=paths,
     )
 
 
@@ -132,6 +270,7 @@ def load_catalogue(raw: dict, workspace: dict) -> Catalogue:
     _require(raw, ("generated_at", "categories"), "catalogue")
 
     index = element_index(workspace)
+    relationships = relationship_index(workspace)
     categories: list[Category] = []
     seen_categories: set[str] = set()
     seen_features: set[str] = set()
@@ -146,7 +285,7 @@ def load_catalogue(raw: dict, workspace: dict) -> Catalogue:
 
         features = []
         for raw_feature in raw_category.get("features") or []:
-            feature = _feature(raw_feature, index)
+            feature = _feature(raw_feature, index, relationships)
             if feature.id in seen_features:
                 raise C4ValidationError(f"feature id {feature.id!r} is duplicated")
             seen_features.add(feature.id)
@@ -156,9 +295,34 @@ def load_catalogue(raw: dict, workspace: dict) -> Catalogue:
     return Catalogue(version=raw["version"], generated_at=raw["generated_at"], categories=categories)
 
 
+def _step_json(step: Step) -> dict:
+    """The step as it is written: JSON names, and only the keys its kind carries."""
+    # ponytail: `reversed: false` written out explicitly comes back omitted, revisit if a reviewer wants it kept.
+    out: dict = {"kind": step.kind}
+    if step.kind == "hop":
+        out["from"], out["to"] = step.from_, step.to
+        if step.reversed_:
+            out["reversed"] = True
+        out["carries"] = step.carries
+        if step.comes_back is not None:
+            out["comes_back"] = step.comes_back
+    else:
+        out["at"] = step.at
+    out["description"] = step.description
+    out["source_locations"] = list(step.source_locations)
+    return out
+
+
 def dump_catalogue(catalogue: Catalogue) -> str:
     """Serialise a catalogue back to the on-disk JSON."""
-    return json.dumps(asdict(catalogue), indent=2, ensure_ascii=False) + "\n"
+    raw = asdict(catalogue)
+    for category, raw_category in zip(catalogue.categories, raw["categories"]):
+        for feature, raw_feature in zip(category.features, raw_category["features"]):
+            raw_feature["paths"] = [
+                {"trigger": p.trigger, "steps": [_step_json(s) for s in p.steps]}
+                for p in feature.paths
+            ]
+    return json.dumps(raw, indent=2, ensure_ascii=False) + "\n"
 
 
 EXTERNAL_REACH_LIMIT = 3
@@ -239,3 +403,36 @@ def review_flags(
                         "that discovery no longer finds"
                     )
     return flags
+
+
+def undeclared_hops(catalogue, workspace: dict) -> dict[str, list[str]]:
+    """Every hop the catalogue takes that this workspace does not declare, each with the `uses:` line that would fix it."""
+    declared = relationship_index(workspace)
+    out: dict[str, list[str]] = {}
+    for feature in catalogue.features():
+        for path_number, path in enumerate(feature.paths, start=1):
+            for ordinal, step in enumerate(path.steps, start=1):
+                if step.kind != "hop":
+                    continue
+                source, dest = (step.to, step.from_) if step.reversed_ else (step.from_, step.to)
+                if (source, dest) not in declared:
+                    out.setdefault(feature.id, []).append(
+                        f"path {path_number} step {ordinal} hops {source} → {dest}: "
+                        f"annotate `uses: {dest}` on {source}"
+                    )
+    return out
+
+
+def render_undeclared_hops(undeclared: dict[str, list[str]]) -> str:
+    """Render the proposed annotations. Reports only — nothing here writes or repairs (FR-031b)."""
+    if not undeclared:
+        return ""
+    lines = [
+        "## Hops the model does not declare",
+        "",
+        f"{len(undeclared)} feature(s) read a relationship the annotations do not carry.",
+        "",
+    ]
+    for feature_id, hops in sorted(undeclared.items()):
+        lines += [f"- {feature_id}", *(f"  - {hop}" for hop in hops)]
+    return "\n".join(lines)

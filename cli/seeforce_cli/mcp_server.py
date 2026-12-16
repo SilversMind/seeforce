@@ -4,11 +4,10 @@ name: MCP Server
 system: SeeForce
 technology: Python / MCP stdio
 description: |
-  - Serves architecture context to AI coding assistants over MCP (stdio):
-    - System overview and component search
-    - File ownership and drift checks for edited files
-    - Static import facts for files
-  - Serves the guides for writing annotations and a feature catalogue
+  - Answers an assistant's questions about the architecture over MCP (stdio):
+    - What the system is, and which component a keyword or a file belongs to
+    - What the edited files declare, and what their imports suggest
+  - Hands an assistant the guide for each thing it can write: annotations, a feature catalogue, a feature's steps
   - Ships as the seeforce-mcp entry point of the seeforce-cli package
 short_desc: Exposes SeeForce architecture context to AI coding assistants via MCP
 uses:
@@ -21,15 +20,20 @@ uses:
 name: Tool Handlers
 container: MCP Server
 description: |
-  - Answers the MCP tools assistants call:
-    - get_context: system overview
-    - find_component: search by keyword
-    - get_file_owner: component owning a file
-    - get_architecture_for_files: drift check for edited files
-  - Serves the guides behind annotate_codebase and catalogue_features
+  - Answers the questions an assistant asks about the model:
+    - get_context names the system, its containers and what it answers
+    - find_component returns the elements whose text matches a keyword
+    - get_file_owner returns the component a file belongs to
+    - get_architecture_for_files returns what the edited files declare, for a drift check
+  - Returns a writing guide, unchanged, for each thing an assistant can author:
+    - annotate_codebase returns the C4 annotation guide, with the repo's source appended
+    - catalogue_features returns the guide for writing the feature catalogue
+    - trace_feature returns the tracing guide, the feature, and the relationships its components declare
 short_desc: Implements the MCP tools assistants call to query architecture
 uses:
     - Workspace API Client: "loads the project's workspace"
+    - Delta Reporter: "flattens a workspace into the relationships its annotations declare"
+      short_desc: "reads the declared relations"
 """
 
 """
@@ -54,10 +58,12 @@ Each project repo should contain a .c4project file with its project UUID.
 
 import asyncio
 import functools
+import json
 import os
 from pathlib import Path
 
 import httpx
+from c4parser.delta import relationship_index
 from c4parser.static_facts import extract_facts
 from mcp.server.mcpserver import MCPServer
 
@@ -75,6 +81,7 @@ from seeforce_cli.mcp_workspace import (
 
 _PROMPT_PATH = Path(__file__).parent / "prompts" / "c4_annotator.md"
 _CATALOGUER_PATH = Path(__file__).parent / "prompts" / "feature_cataloguer.md"
+_TRACER_PATH = Path(__file__).parent / "prompts" / "feature_tracer.md"
 _SOURCE_EXTENSIONS = {".py", ".ts", ".tsx", ".js", ".java", ".go", ".cs", ".rb", ".rs"}
 _EXCLUDE_DIRS = {"node_modules", "__pycache__", ".git", "dist", "build", "vendor", ".venv", "venv", ".env", "tests"}
 
@@ -289,6 +296,7 @@ short_desc: Answers get_static_facts_for_files with candidate edges
 uses:
 - Workspace API Client: "loads the workspace to resolve candidate edges to known components"
 - Static Facts Extractor: "sends the file paths the assistant asked about, reads back their imports"
+  short_desc: "reads a file's imports"
 - Ownership Inference: "resolves each candidate edge endpoint's owning component"
 """
 @server.tool()
@@ -383,6 +391,54 @@ async def catalogue_features() -> str:
     to validate it. Never set reviewed_at, and never edit a feature that already has one.
     """
     return _CATALOGUER_PATH.read_text(encoding="utf-8")
+
+
+def _read_local(root: Path, name: str, advice: str) -> dict:
+    path = root / ".seeforce" / name
+    if not path.exists():
+        raise FileNotFoundError(f"no {path} — {advice}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _declared_between(workspace: dict, components: list[str]) -> list[str]:
+    """The relationships the model declares between a feature's own components — the facts a hop must match."""
+    inside = set(components)
+    return [
+        f"{src} → {dst}: {edge.description or '(no description annotated)'}"
+        for (src, dst), edge in sorted(relationship_index(workspace).items())
+        if src in inside and dst in inside
+    ]
+
+
+@server.tool()
+@_diagnosable
+async def trace_feature(feature_id: str) -> str:
+    """
+    Returns the SeeForce guide for writing one feature's ordered path — the steps a reader follows
+    to see how that intention travels — plus the feature as stored and the relationships the model
+    declares between its components. Call this when the user asks to trace, order or number the
+    steps of a feature. After receiving the output: write the path into .seeforce/features.json,
+    then run `seeforce features` to validate it. Never invent a relationship the model does not
+    declare, and never touch a feature that already has a path.
+    """
+    root = resolve_project_root()
+    catalogue = _read_local(root, "features.json", "run the catalogue_features tool first")
+    workspace = _read_local(root, "workspace.json", "run `seeforce scan .` first")
+
+    features = [f for c in catalogue.get("categories") or [] for f in c.get("features") or []]
+    feature = next((f for f in features if f.get("id") == feature_id), None)
+    if feature is None:
+        known = ", ".join(sorted(str(f.get("id")) for f in features)) or "none"
+        raise ValueError(f"no feature {feature_id!r} in the catalogue — it holds: {known}")
+
+    declared = _declared_between(workspace, feature.get("components") or [])
+    return "\n\n---\n\n".join([
+        _TRACER_PATH.read_text(encoding="utf-8"),
+        f"## The feature as stored\n\n```json\n{json.dumps(feature, indent=2, ensure_ascii=False)}\n```",
+        "## Relationships the model declares between its components\n\n"
+        + ("\n".join(f"- {line}" for line in declared) if declared
+           else "None. Every hop this path needs must be annotated in the code first."),
+    ])
 
 
 def main():

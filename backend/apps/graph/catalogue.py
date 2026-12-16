@@ -13,6 +13,8 @@ def public_catalogue(features_json) -> dict:
                         "kind": feature.get("kind"),
                         "components": feature.get("components") or [],
                         "reviewed": bool(feature.get("reviewed_at")),
+                        # Served as stored: the reader numbers the steps by their position.
+                        "paths": feature.get("paths") or [],
                     }
                     for feature in category.get("features") or []
                 ],

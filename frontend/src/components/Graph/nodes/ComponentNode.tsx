@@ -6,11 +6,13 @@ description: |
   - Renders System, Container, Component, Person and External nodes
   - Shows each node's name, technology and short description
   - Scales a node and its text with its lines of code, from 1x to 2.4x
+  - Marks a node with the step numbers the selected feature performs in it
 short_desc: Renders System/Container/Component nodes on the graph canvas
 uses:
 - Lexicon: "highlights and links glossary terms found in node description"
 
 */
+import { StepBadges } from "./StepBadges";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { useGraphMode } from "../../../contexts/GraphModeContext";
 import { DescriptionWithHighlights } from "./DescriptionWithHighlights";
@@ -33,11 +35,13 @@ export function ComponentNode({ data }: NodeProps) {
         background: "var(--c4-component-bg)",
         border: nav ? "1px dashed var(--c4-component-border)" : "1px solid var(--c4-component-border)",
         borderRadius: 6,
+        position: "relative",
         ...nodeBox(data, { width: 160, height: 70, maxWidth: 440 }),
         color: "var(--c4-component-text)",
         cursor: nav ? "pointer" : undefined,
       }}
     >
+      <StepBadges data={data} />
       <Handle id="top-t" type="target" position={Position.Top} />
       <Handle id="top-s" type="source" position={Position.Top} />
       <Handle id="bottom-t" type="target" position={Position.Bottom} />

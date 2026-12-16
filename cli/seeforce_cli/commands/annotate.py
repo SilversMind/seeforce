@@ -8,6 +8,7 @@ description: |
 short_desc: Prints how to start an annotation pass in the user's AI assistant
 uses:
 - MCP Server/Tool Handlers: "names the server the assistant fetches the annotation guide from"
+  short_desc: "registers the MCP server"
 """
 import click
 

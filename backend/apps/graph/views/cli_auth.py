@@ -10,7 +10,6 @@ description: |
 short_desc: Mints the API token and redirects it to the waiting local CLI
 uses:
 - Database/Database: "gets or creates the DRF auth token row for the signed-in user"
-- SeeForce CLI/Login Command: "redirects the browser to the short-lived local callback server the command runs, carrying the token"
 """
 
 

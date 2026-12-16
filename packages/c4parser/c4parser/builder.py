@@ -159,6 +159,26 @@ def find_orphans(workspace: dict) -> list[str]:
 UNCLAIMED_LINES_LIMIT = 2000
 
 
+def find_round_trips(containers: list[C4Container], components: list[C4Component]) -> list[str]:
+    """Return warnings for two elements that each declare a relationship to the other."""
+    # NOTE: a reply belongs to the relation that asked for it, so the second edge draws a line the first already covers.
+    uses = {
+        el.name: {_use_name(u).rsplit("/", 1)[-1] for u in el.uses}
+        for el in (*containers, *components)
+    }
+    pairs = sorted({
+        tuple(sorted((name, dest)))
+        for name, dests in uses.items()
+        for dest in dests
+        if dest in uses and name in uses[dest]
+    })
+    return [
+        f"'{a}' and '{b}' each declare a relationship to the other — keep the one the caller makes, "
+        "and say on it what comes back"
+        for a, b in pairs
+    ]
+
+
 def find_unclaimed_directories(
     containers: list[C4Container],
     components: list[C4Component],
@@ -510,6 +530,7 @@ def build(elements: list[C4Element], line_counts: dict[str, int] | None = None) 
         seen = {r["destinationId"] for r in authored}
         order: list[str] = []
         descriptions: dict[str, list[str]] = {}
+        labels: dict[str, list[str]] = {}
         for comp in cont_node["components"]:
             for rel in comp["relationships"]:
                 dest = element_container.get(rel["destinationId"])
@@ -517,15 +538,18 @@ def build(elements: list[C4Element], line_counts: dict[str, int] | None = None) 
                     continue
                 if dest not in descriptions:
                     descriptions[dest] = []
+                    labels[dest] = []
                     order.append(dest)
                 desc = (rel.get("description") or "").strip()
                 if desc and desc not in descriptions[dest]:
                     descriptions[dest].append(desc)
+                labels[dest].append(edge_label(rel))
         return authored + [
             {
                 "id": f"rel-{cont_id}-{dest}",
                 "destinationId": dest,
-                "description": "; ".join(descriptions[dest]),
+                "description": merge_flows(descriptions[dest]),
+                "short_desc": merge_labels(labels[dest]),
                 "tags": "Relationship",
             }
             for dest in order

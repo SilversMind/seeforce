@@ -93,3 +93,34 @@ Reporter**, extended with the broken check.
 Slice 1 ships as four changes — parser, then CLI and CI, backend and frontend — with the backend and
 frontend able to proceed in parallel once the parser lands. The value line is at the CLI, not at the
 frontend: a catalogue that breaks CI when it goes stale is useful before anything renders it.
+
+## Slice 2 — ordered steps, and what a reply costs
+
+A path is an ordered, linear list of steps, each either a **hop** along a relationship the model
+already declares or an **action** inside one component. The number a reader sees is the step's
+position in that list: no ordinal is stored, so contiguity and uniqueness are properties of a list
+rather than rules anything checks, and a regeneration cannot renumber a reviewed path.
+
+**A reply is not a step by default.** A hop records what the answer brings back in `comes_back` on
+the forward hop; a reply earns its own ordinal — a `reversed` hop on the same declared relationship —
+only when it reaches a different component than the one that asked, or when a later step acts on it
+after other steps have intervened.
+
+That rule is this project's own call, because nothing upstream makes it for us. The C4 model's
+dynamic-diagram guidance says only that interactions carry numbers to indicate ordering; its notation
+guidance says every line should represent a unidirectional relationship. Neither says what to do with
+a response. Structurizr, the reference implementation, has no reversed interaction at all: a dynamic
+view can only step along a static relationship in the direction it was declared, so showing a
+response there requires declaring a second static relationship — the workaround on its open request
+for reverse interactions, which is still unmerged.
+
+Declaring that second relationship is exactly what Principle I forbids: the annotations are the
+source of truth, and a relationship the code does not declare must not appear because a diagram
+wanted one. SeeForce does not face the cost Structurizr faces either — edges come from the model, so
+a reversed hop re-badges the line that is already there and the edge count stays the model's. The
+rule is therefore not a compromise around a tool limitation but the reading the constraint leaves:
+record the reply on the hop that asked for it, and spend an ordinal only when position no longer
+pairs them.
+
+A hop the model does not declare is fatal at load, and `seeforce delta` reports it against the head
+snapshot as the `uses:` annotation it wants. Nothing here writes that annotation.

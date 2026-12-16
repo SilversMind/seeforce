@@ -219,6 +219,14 @@ def _edges(elements: list[Element], canon: dict[str, str]) -> dict[tuple[str, st
     return out
 
 
+def relationship_index(ws: dict) -> dict[tuple[str, str], Edge]:
+    """Every relationship one snapshot declares, keyed by its endpoints' paths (FR-033)."""
+    # ponytail: _edges collapses two relations between one pair into one key, so a hop proves *a*
+    # NOTE: relationship between its endpoints, not which of two — revisit when a pair needs both told apart.
+    elements = flatten(ws)
+    return _edges(elements, {e.id: e.path for e in elements})
+
+
 def _edge_fields(before: Edge, after: Edge) -> list[FieldChange]:
     return [
         FieldChange(name, getattr(before, name), getattr(after, name))

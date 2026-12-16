@@ -1,4 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { StepBadges } from "./StepBadges";
 import { useGraphMode } from "../../../contexts/GraphModeContext";
 import { DescriptionWithHighlights } from "./DescriptionWithHighlights";
 import { cardText } from "../../../lib/description";
@@ -10,7 +11,8 @@ export function ExternalNode({ data }: NodeProps) {
   const hasOverlay = mode === "enriched" && (data.has_overlay as boolean);
 
   return (
-    <div style={{ padding: 16, background: "var(--c4-external-bg)", border: "2px dashed var(--c4-external-border)", borderRadius: 8, minWidth: 140, maxWidth: 520, color: "var(--c4-external-text)" }}>
+    <div style={{ padding: 16, background: "var(--c4-external-bg)", border: "2px dashed var(--c4-external-border)", borderRadius: 8, position: "relative", minWidth: 140, maxWidth: 520, color: "var(--c4-external-text)" }}>
+      <StepBadges data={data} />
       <Handle id="top-t" type="target" position={Position.Top} />
       <Handle id="top-s" type="source" position={Position.Top} />
       <Handle id="bottom-t" type="target" position={Position.Bottom} />

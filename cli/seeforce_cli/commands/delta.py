@@ -29,7 +29,7 @@ from c4parser.delta import (
     render_markdown,
 )
 from c4parser.exceptions import C4ValidationError
-from c4parser.features import load_catalogue
+from c4parser.features import load_catalogue, render_undeclared_hops, undeclared_hops
 
 from seeforce_cli.commands.features import CATALOGUE, LoadError, read_json
 
@@ -101,16 +101,22 @@ def delta(base_rev: str, head_rev: str | None, path: str, as_json: bool):
 
     catalogue = _load_catalogue(root, base_ws, head_ws)
     broken = broken_features(catalogue, result) if catalogue else {}
+    # Against head only: a hop the catalogue reads and this snapshot does not declare (FR-039).
+    undeclared = undeclared_hops(catalogue, head_ws) if catalogue else {}
 
     if as_json:
         payload = dataclasses.asdict(result)
         payload["broken_features"] = broken
+        payload["undeclared_hops"] = undeclared
         click.echo(json.dumps(payload, indent=2))
     else:
         click.echo(render_markdown(result))
         if catalogue:
             click.echo("")
             click.echo(render_broken_features(broken))
+            if undeclared:
+                click.echo("")
+                click.echo(render_undeclared_hops(undeclared))
 
-    if broken:
+    if broken or undeclared:
         raise SystemExit(1)

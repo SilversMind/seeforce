@@ -164,3 +164,45 @@ def _defines(node: ast.stmt, name: str) -> bool:
     if isinstance(node, ast.Assign):
         return any(isinstance(t, ast.Name) and t.id == name for t in node.targets)
     return False
+
+
+def _ws(*relationships):
+    """Two components in one container, with whatever relationships the test declares."""
+    reader = {"name": "Reader", "id": "r", "source_file": "reader.py", "relationships": list(relationships)}
+    writer = {"name": "Writer", "id": "w", "source_file": "writer.py"}
+    return {
+        "model": {
+            "people": [],
+            "softwareSystems": [
+                {"name": "Demo", "id": "d", "containers": [
+                    {"name": "App", "id": "a", "components": [reader, writer]}
+                ]}
+            ],
+        }
+    }
+
+
+def _edges(monkeypatch, ws, owners):
+    import c4parser.static_facts as sf
+    from seeforce_cli.mcp_static_facts import undeclared_edges
+    monkeypatch.setattr(
+        sf, "extract_facts", lambda root, files: [_FakeFileFacts("reader.py", [_FakeImport("writer", "writer.py")])]
+    )
+    return undeclared_edges(".", ws, lambda path, _: owners[path])
+
+
+def test_an_import_no_relationship_declares_is_reported(monkeypatch):
+    found = _edges(monkeypatch, _ws(), {"reader.py": _owner("Reader"), "writer.py": _owner("Writer")})
+    assert len(found) == 1
+    assert "'Reader' imports 'Writer'" in found[0]
+    assert "uses: Writer" in found[0]
+
+
+def test_a_declared_relationship_is_not_reported(monkeypatch):
+    ws = _ws({"destinationId": "w", "description": "writes through it"})
+    assert _edges(monkeypatch, ws, {"reader.py": _owner("Reader"), "writer.py": _owner("Writer")}) == []
+
+
+def test_an_owner_matched_only_by_proximity_is_not_reported(monkeypatch):
+    nearby = {"confidence": "same_dir", "kind": "component", "element": {"name": "Writer"}, "candidates": []}
+    assert _edges(monkeypatch, _ws(), {"reader.py": _owner("Reader"), "writer.py": nearby}) == []

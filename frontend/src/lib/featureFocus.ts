@@ -30,25 +30,77 @@ function outsideOfComponent(meta: ProjectMapMeta | undefined): Record<string, st
   return out;
 }
 
+/** The keys one element path answers to, one per level, so a view lights whatever it actually draws. */
+function levelKeys(path: string, systems: Record<string, string>): string[] {
+  const match = COMPONENT_PATH.exec(path);
+  if (!match) return [`system:${path.trim()}`];
+  const [, name, parent] = match;
+  const keys = [`component:${name}|${parent}`, `container:${parent}`];
+  if (systems[parent]) keys.push(`system:${systems[parent]}`);
+  return keys;
+}
+
 export function focusKeys(feature: CatalogueFeature | null, meta: ProjectMapMeta | undefined): Set<string> {
   const keys = new Set<string>();
   if (!feature) return keys;
   const systems = systemOfContainer(meta);
   const outside = outsideOfComponent(meta);
   for (const path of feature.components) {
-    const match = COMPONENT_PATH.exec(path);
-    if (!match) {
-      keys.add(`system:${path.trim()}`);
-      continue;
-    }
-    const [, name, parent] = match;
     // NOTE: a feature names components, so a level that draws none of them lights whatever encloses them instead.
-    keys.add(`component:${name}|${parent}`);
-    keys.add(`container:${parent}`);
-    if (systems[parent]) keys.add(`system:${systems[parent]}`);
+    for (const key of levelKeys(path, systems)) keys.add(key);
+    const match = COMPONENT_PATH.exec(path);
+    if (!match) continue;
+    const [, name, parent] = match;
     for (const reached of outside[`${name}|${parent}`] ?? []) keys.add(`system:${reached}`);
   }
   return keys;
+}
+
+export interface EdgeOrdinal {
+  ordinal: number;
+  reversed: boolean;
+}
+
+export interface StepOrdinals {
+  nodes: Record<string, number[]>;
+  edges: Record<string, EdgeOrdinal[]>;
+}
+
+export function edgeOrdinalKey(from: string, to: string): string {
+  return `${from}\u2192${to}`;
+}
+
+/** Where each step's number lands on the current view: node keys for actions, edge keys for hops (FR-041, FR-042). */
+export function stepOrdinals(
+  feature: CatalogueFeature | null,
+  meta: ProjectMapMeta | undefined,
+  pathIndex = 0,
+): StepOrdinals {
+  const out: StepOrdinals = { nodes: {}, edges: {} };
+  const path = feature?.paths?.[pathIndex];
+  if (!path) return out;
+  const systems = systemOfContainer(meta);
+
+  path.steps.forEach((step, index) => {
+    const ordinal = index + 1;
+    if (step.kind === "action" && step.at) {
+      for (const key of levelKeys(step.at, systems)) (out.nodes[key] ??= []).push(ordinal);
+      return;
+    }
+    if (!step.from || !step.to) return;
+    const from = levelKeys(step.from, systems);
+    const to = levelKeys(step.to, systems);
+    // NOTE: an external answers one key at every level, so the shorter list repeats its last entry.
+    const at = (keys: string[], level: number) => keys[Math.min(level, keys.length - 1)];
+    for (let level = 0; level < Math.max(from.length, to.length); level += 1) {
+      const source = at(from, level);
+      const dest = at(to, level);
+      // Every step lands exactly once per level: on the edge it crosses, else on the node holding it.
+      if (source === dest) (out.nodes[source] ??= []).push(ordinal);
+      else (out.edges[edgeOrdinalKey(source, dest)] ??= []).push({ ordinal, reversed: Boolean(step.reversed) });
+    }
+  });
+  return out;
 }
 
 export function nodeFocusKey(data: Record<string, unknown>): string {

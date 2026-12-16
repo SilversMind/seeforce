@@ -1,4 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { StepBadges } from "./StepBadges";
 import { useGraphMode } from "../../../contexts/GraphModeContext";
 import { DescriptionWithHighlights } from "./DescriptionWithHighlights";
 import { cardText } from "../../../lib/description";
@@ -12,7 +13,8 @@ export function SystemNode({ data }: NodeProps) {
   const scale = nodeScale(data);
 
   return (
-    <div title={locTitle(data)} style={{ padding: 16 * scale, background: "var(--c4-system-bg)", border: "2px solid var(--c4-system-border)", borderRadius: 8, ...nodeBox(data, { width: 200, height: 90, maxWidth: 520 }), color: "var(--c4-system-text)" }}>
+    <div title={locTitle(data)} style={{ padding: 16 * scale, background: "var(--c4-system-bg)", border: "2px solid var(--c4-system-border)", borderRadius: 8, position: "relative", ...nodeBox(data, { width: 200, height: 90, maxWidth: 520 }), color: "var(--c4-system-text)" }}>
+      <StepBadges data={data} />
       <Handle id="top-t" type="target" position={Position.Top} />
       <Handle id="top-s" type="source" position={Position.Top} />
       <Handle id="bottom-t" type="target" position={Position.Bottom} />
