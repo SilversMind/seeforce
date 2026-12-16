@@ -974,13 +974,13 @@
               {
                 "id": "seeforce-frontend-feature-list",
                 "name": "Feature List",
-                "description": "- Lists what the repo lets you do, grouped by category, beside the map\n- Shows prerequisites apart from capabilities\n- Marks whether a human reviewed a feature or an agent generated it\n- Selecting one lights its components on the current view and recedes the rest\n- Reads a traced feature's steps in order, each naming what it carries and what comes back",
+                "description": "- Lists what the repo lets you do, grouped by category, beside the map\n- Shows prerequisites apart from capabilities\n- Marks whether a human reviewed a feature or an agent generated it\n- Selecting one lights its components on the current view and recedes the rest\n- Says what starts a traced feature, and leaves its steps to the canvas",
                 "short_desc": "Lists the catalogue beside the map and focuses the view on one feature",
                 "technology": "React",
                 "source_file": "frontend/src/components/Graph/FeaturePanel.tsx",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 178
+                "loc": 164
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -1262,7 +1262,7 @@
                 "loc": 411
               }
             ],
-            "loc": 4546
+            "loc": 4531
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1362,7 +1362,7 @@
             "loc": 2149
           }
         ],
-        "loc": 10971
+        "loc": 10956
       },
       {
         "id": "github",
