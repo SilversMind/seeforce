@@ -4,7 +4,7 @@ Date: 2026-12-17
 
 ## Status
 
-Proposed.
+Accepted.
 
 ## Context
 
