@@ -16,6 +16,12 @@ short_desc: Stores project snapshots, overlays, sharing grants and lexicon entri
 from django.conf import settings
 from django.db import models
 
+"""
+@lexicon
+term: ProjectMap
+definition: The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows.
+"""
+
 
 class ProjectMap(models.Model):
     project_id = models.CharField(max_length=100, null=True, blank=True, unique=True, db_index=True)

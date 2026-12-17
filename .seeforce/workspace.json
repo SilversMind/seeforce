@@ -1,6 +1,23 @@
 {
   "name": "SeeForce",
-  "lexicon": [],
+  "lexicon": [
+    {
+      "term": "ProjectMap",
+      "definition": "The app's stored copy of one project — a row holding an ingested bundle together with the project's name, owner, visibility, and the GitHub repository and branch it came from when it has one. Every map, delta and feature view the app renders is read from one of these rows."
+    },
+    {
+      "term": "bundle",
+      "definition": "The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map."
+    },
+    {
+      "term": "hop",
+      "definition": "One step of a feature's path that moves from one component to another, which the workspace must already declare as a relationship in that direction."
+    },
+    {
+      "term": "workspace",
+      "definition": "The single JSON document (workspace.json) holding a scanned repository's whole architecture model — its systems, people, containers, components, relationships, lexicon and views — and the only thing the app reads to draw that project's map."
+    }
+  ],
   "model": {
     "people": [
       {
@@ -58,10 +75,10 @@
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 150
+                "loc": 155
               }
             ],
-            "loc": 414
+            "loc": 419
           },
           {
             "id": "seeforce-backend",
@@ -116,7 +133,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 147
+                "loc": 152
               },
               {
                 "id": "seeforce-backend-delta-presenter",
@@ -527,7 +544,7 @@
                 "loc": 155
               }
             ],
-            "loc": 2454
+            "loc": 2459
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -1283,7 +1300,7 @@
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
                 "relationships": [],
-                "loc": 637
+                "loc": 642
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1334,7 +1351,7 @@
                     "tags": "Relationship"
                   }
                 ],
-                "loc": 389
+                "loc": 394
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1359,7 +1376,7 @@
                 "loc": 295
               }
             ],
-            "loc": 2149
+            "loc": 2159
           }
         ],
         "loc": 10950

@@ -13,6 +13,13 @@ description: |
   - Weighs each container and component by the lines of code of the files it owns
 short_desc: Resolves relationships into workspace.json; the structural drift gate
 """
+
+"""
+@lexicon
+term: workspace
+definition: The single JSON document (workspace.json) holding a scanned repository's whole architecture model — its systems, people, containers, components, relationships, lexicon and views — and the only thing the app reads to draw that project's map.
+"""
+
 import re
 
 from .exceptions import C4ValidationError

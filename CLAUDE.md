@@ -43,6 +43,12 @@ Les docstrings **ne sont plus exemptées** : pas de paragraphe d'introduction, p
 ```
 
 <!-- seeforce:arch-sync-section -->
+## Lexicon terms are the vocabulary
+
+Once a term has a `@lexicon` entry, that word is the only word for the thing — in annotations, descriptions, docs, commit messages and replies. No synonyms, no stylistic variation: the lexicon says `workspace`, so never `snapshot`, `model file` or `graph dump` in its place. A reader who looked the term up must find it again where it is used.
+
+If a synonym feels necessary, the entry's definition is too narrow — widen it, or add the second term to the lexicon. Don't quietly invent one.
+
 ## Keeping C4 architecture annotations in sync
 
 ### Before any important change

@@ -368,6 +368,7 @@ definition: A per-package-manager parser (npm, PyPI, RubyGems, etc.) that recogn
 Rule: definitions must stand alone — don't define a term using another undefined term.
 Rule: don't create an entry for words that are standard software engineering vocabulary (e.g. "component", "endpoint", "cache") — only domain- or repo-specific jargon.
 Rule: one entry per term, case-insensitive dedup (don't add both "OSV" and "osv").
+Rule: once a term has an entry, use that exact word everywhere — never a synonym. The lexicon defines `workspace`, so no description says `snapshot`, `model file` or `graph dump` instead.
 
 ---
 

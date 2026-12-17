@@ -18,6 +18,12 @@ uses:
   - "indexes the relationships the snapshot declares, so a hop must match one"
   short_desc: "flattens the snapshot into paths and declared relations"
 """
+
+"""
+@lexicon
+term: hop
+definition: One step of a feature's path that moves from one component to another, which the workspace must already declare as a relationship in that direction.
+"""
 import json
 from dataclasses import asdict, dataclass, field
 from itertools import pairwise

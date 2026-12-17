@@ -11,6 +11,12 @@ uses:
 - Database/Database: "creates or updates the ProjectMap row a bundle describes, and its lexicon entries"
 """
 
+"""
+@lexicon
+term: bundle
+definition: The set of files under .seeforce/ that describes one project — workspace.json always, plus features.json and project.json when they exist. It is what a scan writes into a checkout, what gets committed alongside the code, and the only thing the app reads to draw that project's map.
+"""
+
 import json
 import zipfile
 from dataclasses import dataclass
