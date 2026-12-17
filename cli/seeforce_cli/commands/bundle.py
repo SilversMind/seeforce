@@ -15,7 +15,7 @@ from pathlib import Path
 import click
 
 # NOTE: the members and their optionality mirror BUNDLE in backend/apps/graph/bundle.py, which reads this zip.
-MEMBERS = (("workspace.json", True), ("features.json", False), ("project.json", False))
+MEMBERS = (("workspace.json", True), ("features.json", False), ("project.json", False), ("loc.json", False))
 SEEFORCE = ".seeforce"
 
 

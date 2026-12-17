@@ -36,6 +36,8 @@ class ProjectMap(models.Model):
     last_synced_at = models.DateTimeField(null=True, blank=True)
     # null means this project has no catalogue, which is a normal state and not an error.
     features_json = models.JSONField(null=True, blank=True, default=None)
+    # Element id to weight; null means nothing sized this project, so its nodes render by text.
+    loc_json = models.JSONField(null=True, blank=True, default=None)
 
     class Meta:
         ordering = ["-updated_at"]

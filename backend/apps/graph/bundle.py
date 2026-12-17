@@ -41,9 +41,11 @@ BUNDLE = (
     BundleFile("workspace.json", required=True, field="source_json"),
     BundleFile("features.json", required=False, field="features_json"),
     BundleFile("project.json", required=False, field=None),
+    BundleFile("loc.json", required=False, field="loc_json"),
 )
 BUNDLE_NAMES = {member.name for member in BUNDLE}
 WORKSPACE = BUNDLE[0]
+LOC = BUNDLE[3]
 
 
 def fetch_bundle(getter) -> dict[str, dict]:

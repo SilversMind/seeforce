@@ -57,11 +57,9 @@
                 "technology": "PostgreSQL",
                 "source_file": "backend/apps/graph/models.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 150
+                "relationships": []
               }
-            ],
-            "loc": 414
+            ]
           },
           {
             "id": "seeforce-backend",
@@ -115,8 +113,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 147
+                ]
               },
               {
                 "id": "seeforce-backend-delta-presenter",
@@ -143,8 +140,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 336
+                ]
               },
               {
                 "id": "seeforce-backend-github-app-token-manager",
@@ -163,8 +159,7 @@
                     "technology": "HTTPS",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 87
+                ]
               },
               {
                 "id": "seeforce-backend-github-app-installation-discovery",
@@ -191,8 +186,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 72
+                ]
               },
               {
                 "id": "seeforce-backend-graph-transformer",
@@ -211,8 +205,42 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 364
+                ]
+              },
+              {
+                "id": "seeforce-backend-repository-weigher",
+                "name": "Repository Weigher",
+                "description": "- Lists a commit's blobs with their byte sizes from GitHub, in one call\n- Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore\n- Weighs the workspace's elements from those sizes, so a linked project is sized without committing any count\n- Caches a commit's weights for a day, keyed by the credential that read them",
+                "short_desc": "Sizes a linked project's nodes from the repository's blob sizes",
+                "technology": "",
+                "source_file": "backend/apps/graph/weights.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-repository-weigher-seeforce-annotation-parser-workspace-weigher",
+                    "destinationId": "seeforce-annotation-parser-workspace-weigher",
+                    "description": "hands it the blob sizes to attribute to the workspace's elements",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-repository-weigher-seeforce-annotation-parser-annotation-scanner",
+                    "destinationId": "seeforce-annotation-parser-annotation-scanner",
+                    "description": "reads the repository's .c4ignore patterns and the paths a scan would keep",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-repository-weigher-github",
+                    "destinationId": "github",
+                    "description": "lists a commit's blobs with their sizes, and reads the repository's .c4ignore",
+                    "short_desc": "lists a commit's blobs",
+                    "technology": "HTTPS",
+                    "tags": "Relationship"
+                  }
+                ]
               },
               {
                 "id": "seeforce-backend-local-scan-command",
@@ -247,8 +275,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 145
+                ]
               },
               {
                 "id": "seeforce-backend-auth-api",
@@ -275,8 +302,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 58
+                ]
               },
               {
                 "id": "seeforce-backend-cli-token-exchange",
@@ -295,8 +321,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 39
+                ]
               },
               {
                 "id": "seeforce-backend-delta-view-api",
@@ -321,6 +346,14 @@
                     "description": "- lists the repository's open pull requests\n- reads one pull request by number",
                     "short_desc": "lists and reads pull requests",
                     "technology": "HTTPS",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-delta-view-api-seeforce-backend-repository-weigher",
+                    "destinationId": "seeforce-backend-repository-weigher",
+                    "description": "asks for each side's element weights, so the compared map sizes its nodes",
+                    "short_desc": "",
+                    "technology": "",
                     "tags": "Relationship"
                   },
                   {
@@ -355,8 +388,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 176
+                ]
               },
               {
                 "id": "seeforce-backend-github-app-setup-endpoint",
@@ -383,13 +415,12 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 65
+                ]
               },
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write\n- Weighs the commit's tree in place of the weights git never carries, so a linked project is sized",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/github_import.py",
@@ -418,9 +449,16 @@
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
+                  },
+                  {
+                    "id": "rel-seeforce-backend-github-import-seeforce-backend-repository-weigher",
+                    "destinationId": "seeforce-backend-repository-weigher",
+                    "description": "asks it for the commit's element weights, and carries them in as the bundle's loc member",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
                   }
-                ],
-                "loc": 213
+                ]
               },
               {
                 "id": "seeforce-backend-overlay-editing-api",
@@ -439,8 +477,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 118
+                ]
               },
               {
                 "id": "seeforce-backend-project-lifecycle-api",
@@ -467,8 +504,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 98
+                ]
               },
               {
                 "id": "seeforce-backend-map-rendering-api",
@@ -495,8 +531,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 67
+                ]
               },
               {
                 "id": "seeforce-backend-sharing-api",
@@ -523,11 +558,9 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 155
+                ]
               }
-            ],
-            "loc": 2454
+            ]
           },
           {
             "id": "seeforce-seeforce-cli",
@@ -580,8 +613,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 26
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-bundle-command",
@@ -591,8 +623,7 @@
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/bundle.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 39
+                "relationships": []
               },
               {
                 "id": "seeforce-seeforce-cli-delta-command",
@@ -619,8 +650,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 104
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-features-command",
@@ -639,8 +669,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 93
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-login-command",
@@ -659,8 +688,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 106
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-mcp-install-command",
@@ -679,8 +707,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 183
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-scan-command",
@@ -723,11 +750,9 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 106
+                ]
               }
-            ],
-            "loc": 700
+            ]
           },
           {
             "id": "seeforce-mcp-server",
@@ -772,8 +797,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 84
+                ]
               },
               {
                 "id": "seeforce-mcp-server-ownership-inference",
@@ -783,8 +807,7 @@
                 "technology": "Python",
                 "source_file": "cli/seeforce_cli/mcp_ownership.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 150
+                "relationships": []
               },
               {
                 "id": "seeforce-mcp-server-tool-handlers",
@@ -811,8 +834,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 237
+                ]
               },
               {
                 "id": "seeforce-mcp-server-static-facts-query-handler",
@@ -847,11 +869,9 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 237
+                ]
               }
-            ],
-            "loc": 708
+            ]
           },
           {
             "id": "seeforce-frontend",
@@ -937,8 +957,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 566
+                ]
               },
               {
                 "id": "seeforce-frontend-change-list",
@@ -948,8 +967,7 @@
                 "technology": "React",
                 "source_file": "frontend/src/components/Graph/DeltaChangeList.tsx",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 124
+                "relationships": []
               },
               {
                 "id": "seeforce-frontend-comparison-selector",
@@ -968,8 +986,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 176
+                ]
               },
               {
                 "id": "seeforce-frontend-feature-list",
@@ -979,8 +996,7 @@
                 "technology": "React",
                 "source_file": "frontend/src/components/Graph/FeaturePanel.tsx",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 164
+                "relationships": []
               },
               {
                 "id": "seeforce-frontend-overlay-editor",
@@ -1007,8 +1023,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 634
+                ]
               },
               {
                 "id": "seeforce-frontend-step-list",
@@ -1018,8 +1033,7 @@
                 "technology": "React",
                 "source_file": "frontend/src/components/Graph/StepList.tsx",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 78
+                "relationships": []
               },
               {
                 "id": "seeforce-frontend-edge-manager",
@@ -1038,8 +1052,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 176
+                ]
               },
               {
                 "id": "seeforce-frontend-node-manager",
@@ -1058,8 +1071,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 298
+                ]
               },
               {
                 "id": "seeforce-frontend-auth-context",
@@ -1078,8 +1090,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 54
+                ]
               },
               {
                 "id": "seeforce-frontend-lexicon",
@@ -1098,8 +1109,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 28
+                ]
               },
               {
                 "id": "seeforce-frontend-project-workspace",
@@ -1134,8 +1144,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 268
+                ]
               },
               {
                 "id": "seeforce-frontend-project-library",
@@ -1162,8 +1171,7 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 747
+                ]
               },
               {
                 "id": "seeforce-frontend-shared-map",
@@ -1190,8 +1198,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 139
+                ]
               },
               {
                 "id": "seeforce-frontend-api-client",
@@ -1258,11 +1265,9 @@
                     "technology": "REST",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 411
+                ]
               }
-            ],
-            "loc": 4525
+            ]
           },
           {
             "id": "seeforce-annotation-parser",
@@ -1277,13 +1282,12 @@
               {
                 "id": "seeforce-annotation-parser-workspace-builder",
                 "name": "Workspace Builder",
-                "description": "- Resolves every uses: reference to an element id\n- Assembles systems, people, containers, components, relationships and views into workspace.json\n- Flags structural drift before the workspace is written:\n  - Level-mixing and ambiguous references\n  - Orphan elements and containers with no component\n  - Directories inside a container that no component claims\n  - Unreadable descriptions\n- Weighs each container and component by the lines of code of the files it owns",
+                "description": "- Resolves every uses: reference to an element id\n- Assembles systems, people, containers, components, relationships and views into workspace.json\n- Flags structural drift before the workspace is written:\n  - Level-mixing and ambiguous references\n  - Orphan elements and containers with no component\n  - Directories inside a container that no component claims\n  - Unreadable descriptions",
                 "short_desc": "Resolves relationships into workspace.json; the structural drift gate",
                 "technology": "",
                 "source_file": "packages/c4parser/c4parser/builder.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 637
+                "relationships": []
               },
               {
                 "id": "seeforce-annotation-parser-capabilities",
@@ -1293,8 +1297,7 @@
                 "technology": "Python",
                 "source_file": "packages/c4parser/c4parser/capabilities.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 111
+                "relationships": []
               },
               {
                 "id": "seeforce-annotation-parser-delta-reporter",
@@ -1313,8 +1316,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 367
+                ]
               },
               {
                 "id": "seeforce-annotation-parser-feature-catalogue",
@@ -1333,8 +1335,7 @@
                     "technology": "",
                     "tags": "Relationship"
                   }
-                ],
-                "loc": 389
+                ]
               },
               {
                 "id": "seeforce-annotation-parser-annotation-scanner",
@@ -1344,8 +1345,17 @@
                 "technology": "",
                 "source_file": "packages/c4parser/c4parser/scanner.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 252
+                "relationships": []
+              },
+              {
+                "id": "seeforce-annotation-parser-workspace-weigher",
+                "name": "Workspace Weigher",
+                "description": "- Gives each sized file to the elements annotated nearest to it, components before containers\n- Rolls a container's weight up from its own files plus its components', and a system's from its containers'\n- Writes the weights onto a workspace's elements as the loc the view sizes nodes by",
+                "short_desc": "Weighs a workspace's elements from a path-to-size map",
+                "technology": "",
+                "source_file": "packages/c4parser/c4parser/weigh.py",
+                "tags": "Element,Component",
+                "relationships": []
               },
               {
                 "id": "seeforce-annotation-parser-static-facts-extractor",
@@ -1355,14 +1365,11 @@
                 "technology": "tree-sitter",
                 "source_file": "packages/c4parser/c4parser/static_facts/__init__.py",
                 "tags": "Element,Component",
-                "relationships": [],
-                "loc": 295
+                "relationships": []
               }
-            ],
-            "loc": 2149
+            ]
           }
-        ],
-        "loc": 10950
+        ]
       },
       {
         "id": "github",
@@ -1371,8 +1378,7 @@
         "short_desc": "Hosts the scanned repos and signs SeeForce users in",
         "tags": "Element,Software System,External",
         "relationships": [],
-        "containers": [],
-        "loc": 0
+        "containers": []
       }
     ]
   },

@@ -20,6 +20,7 @@ from rest_framework.response import Response
 
 from ..models import NodeOverlay, ProjectMap
 from ..transformers import overlay_maps, to_react_flow
+from ..weights import apply_project_weights
 from ._permissions import _require_access, _require_auth
 
 
@@ -38,6 +39,7 @@ def project_map_view(request, project_map_id, level):
     container = request.query_params.get("container")
 
     node_overlay, edge_overlay = overlay_maps(pm)
+    apply_project_weights(pm, pm.source_json)
 
     result = to_react_flow(
         pm.source_json,

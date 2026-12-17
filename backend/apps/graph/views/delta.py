@@ -21,12 +21,14 @@ uses:
   - "reads one pull request by number"
   short_desc: "lists and reads pull requests"
   technology: HTTPS
+- Repository Weigher: "asks for each side's element weights, so the compared map sizes its nodes"
 - Delta Reporter: "hands it the base and head workspace.json to compare"
 - Delta Presenter: "hands it both workspaces and their comparison, gets back the level's graph with change states"
 - Graph transformer: "reads node and edge overlays so the compared view keeps authored labels"
 - Database/Database: "reads the ProjectMap row the comparison is requested for"
 """
 import requests as http_requests
+from c4parser import apply_weights
 from c4parser.delta import diff
 from c4parser.exceptions import C4ValidationError
 from rest_framework import status
@@ -36,6 +38,7 @@ from rest_framework.response import Response
 from ..delta_presenter import decorate
 from ..models import ProjectMap
 from ..transformers import overlay_maps
+from ..weights import repository_weights
 from ._permissions import _require_access, _require_auth
 from .github_import import _fetch_workspace_json, _get_contents, _github_token
 
@@ -114,6 +117,14 @@ def _load_both(user, repo: str, option: dict) -> tuple[dict, dict]:
     return loaded["base"], loaded["head"]
 
 
+def _weigh_both(user, repo: str, option: dict, base_ws: dict, head_ws: dict) -> None:
+    """Sizes both sides from the repository, since the committed workspace carries no weights (docs/adr/0004)."""
+    token = _github_token(user, repo)
+    for side, workspace in (("base", base_ws), ("head", head_ws)):
+        if weights := repository_weights(_get_contents, token, repo, option[f"{side}_sha"], workspace):
+            apply_weights(workspace, weights)
+
+
 def _linked_project(request, project_map_id):
     """Resolve the project and refuse early: signed out, no access, or no repository to compare."""
     if err := _require_auth(request):
@@ -175,6 +186,7 @@ def project_delta_view(request, project_map_id, level):
 
     try:
         base_ws, head_ws = _load_both(request.user, pm.github_repo, option)
+        _weigh_both(request.user, pm.github_repo, option, base_ws, head_ws)
     except _SideMissing as exc:
         return Response({"error": str(exc), "missing": exc.side}, status=status.HTTP_409_CONFLICT)
     except (ValueError, http_requests.RequestException) as exc:

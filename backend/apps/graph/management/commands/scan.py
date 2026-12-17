@@ -30,6 +30,7 @@ from c4parser import (
     find_orphans,
     find_unreadable_descriptions,
     scan,
+    weigh_workspace,
 )
 from c4parser.exceptions import C4ParseError, C4ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -107,7 +108,8 @@ class Command(BaseCommand):
             for p in paths:
                 elements.extend(scan(str(p)))
                 line_counts.update(count_lines(str(p)))
-            workspace = build(elements, line_counts=line_counts)
+            workspace = build(elements)
+            weights = {k: round(v) for k, v in weigh_workspace(workspace, line_counts).items()}
             json_str = export_workspace(workspace)
         except C4ParseError as exc:
             raise CommandError(f"Parse error: {exc}")
@@ -140,7 +142,7 @@ class Command(BaseCommand):
         source_json = json.loads(json_str)
         pm, created = ProjectMap.objects.update_or_create(
             project_id=project_id,
-            defaults={"name": name, "source_json": source_json},
+            defaults={"name": name, "source_json": source_json, "loc_json": weights},
         )
         action = "Created" if created else "Updated"
         self.stdout.write(self.style.SUCCESS(f"{action} ProjectMap id={pm.id} '{pm.name}'"))

@@ -64,7 +64,7 @@ def scan(path: str, dry_run: bool, check_imports: bool, output: str | None, extr
 
     line_counts = c4parser.count_lines(str(root), extensions=extensions)
     try:
-        workspace = c4parser.build(elements, line_counts=line_counts)
+        workspace = c4parser.build(elements)
     except C4ValidationError as exc:
         click.echo(f"Validation error: {exc}", err=True)
         sys.exit(1)
@@ -115,3 +115,9 @@ def scan(path: str, dry_run: bool, check_imports: bool, output: str | None, extr
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(c4parser.export_workspace(workspace), encoding="utf-8")
     click.echo(f"Written: {out_path}")
+
+    # NOTE: weights live beside the workspace and out of git, so a one-line edit never conflicts across pull requests.
+    weights = {k: round(v) for k, v in c4parser.weigh_workspace(workspace, line_counts).items()}
+    loc_path = out_path.parent / "loc.json"
+    loc_path.write_text(json.dumps(weights, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    click.echo(f"Written: {loc_path}")
