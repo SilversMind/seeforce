@@ -62,6 +62,8 @@ def test_install_then_setup_then_import(client, db):
             return _json_response({"id": 999, "account": {"login": "installer-gh", "id": 4242}})
         if url.startswith("https://api.github.com/repos/installer-gh/myrepo/contents/"):
             return _json_response(WORKSPACE)
+        if "/git/trees/" in url:
+            return _json_response({"tree": [], "truncated": False})
         raise AssertionError(f"unexpected GET {url}")
 
     def fake_post(url, **kwargs):

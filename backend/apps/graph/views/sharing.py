@@ -93,6 +93,7 @@ def share_view(request, token, level):
 
     from ..models import EdgeOverlay, NodeOverlay
     from ..transformers import to_react_flow
+    from ..weights import apply_project_weights
 
     pm = token_obj.project_map
     system = request.query_params.get("system")
@@ -111,6 +112,7 @@ def share_view(request, token, level):
         for ov in EdgeOverlay.objects.filter(project_map=pm)
     }
 
+    apply_project_weights(pm, pm.source_json)
     result = to_react_flow(pm.source_json, level=level, system=system, container=container,
                            node_overlay=node_overlay, edge_overlay=edge_overlay)
     return Response(result)

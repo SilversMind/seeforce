@@ -8,12 +8,14 @@ description: |
   - Reads every .seeforce bundle member from the same commit through the Contents API
   - Caches reads pinned to a commit for a day, keyed by token
   - Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write
+  - Weighs the commit's tree in place of the weights git never carries, so a linked project is sized
 short_desc: Imports, re-syncs, and links project architecture from GitHub
 uses:
   - GitHub: "fetches each .seeforce bundle member through the Contents API"
     technology: HTTPS
   - GitHub App Token Manager: "Requests the installation token before each Contents API call"
   - Bundle Ingest: "hands it the decoded bundle to create or update the ProjectMap row"
+  - Repository Weigher: "asks it for the commit's element weights, and carries them in as the bundle's loc member"
 """
 
 import hashlib
@@ -26,8 +28,16 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from ..bundle import WORKSPACE, BundleFile, decode_member, fetch_bundle, ingest_bundle
+from ..bundle import (
+    LOC,
+    WORKSPACE,
+    BundleFile,
+    decode_member,
+    fetch_bundle,
+    ingest_bundle,
+)
 from ..models import ProjectMap
+from ..weights import repository_weights
 from ._permissions import _require_auth, _require_owner
 
 _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -122,8 +132,12 @@ def _read_member(token: str | None, repo: str, ref: str, member: BundleFile) -> 
 
 
 def _fetch_bundle(token: str | None, repo: str, ref: str) -> dict[str, dict]:
-    """Read the whole .seeforce bundle from a repo at one ref, one request per contract member."""
-    return fetch_bundle(lambda member: _read_member(token, repo, ref, member))
+    """Read the whole .seeforce bundle from a repo at one ref, weighing the tree in place of the member git never carries."""
+    # NOTE: loc.json is gitignored by design (docs/adr/0004), so a linked project is weighed from the repository instead.
+    files = fetch_bundle(lambda member: None if member.name == LOC.name else _read_member(token, repo, ref, member))
+    if weights := repository_weights(_get_contents, token, repo, ref, files[WORKSPACE.name]):
+        files[LOC.name] = weights
+    return files
 
 
 def _fetch_workspace_json(token: str | None, repo: str, ref: str) -> dict:

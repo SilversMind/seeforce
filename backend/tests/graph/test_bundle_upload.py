@@ -202,7 +202,9 @@ class BothPathsAgreeTest(TestCase):
     def test_a_github_import_and_a_zip_upload_produce_the_same_project_map(self):
         with patch("apps.graph.views.github_import._github_token", return_value=None), \
              patch("apps.graph.views.github_import._get_contents") as get_contents:
-            get_contents.side_effect = [_resp(200, WORKSPACE), _resp(200, CATALOGUE), _resp(200, PROJECT)]
+            get_contents.side_effect = [
+                _resp(200, WORKSPACE), _resp(200, CATALOGUE), _resp(200, PROJECT), _resp(200, {"tree": [], "truncated": False}),
+            ]
             imported = self.client.post(
                 "/api/graph/import/github/",
                 data=json.dumps({"repo": "acme/shop", "branch": "main", "name": "Acme Shop"}),
@@ -220,7 +222,9 @@ class BothPathsAgreeTest(TestCase):
     def test_the_repo_wins_over_the_project_id_the_repo_s_project_json_carries(self):
         with patch("apps.graph.views.github_import._github_token", return_value=None), \
              patch("apps.graph.views.github_import._get_contents") as get_contents:
-            get_contents.side_effect = [_resp(200, WORKSPACE), _resp(200, CATALOGUE), _resp(200, PROJECT)]
+            get_contents.side_effect = [
+                _resp(200, WORKSPACE), _resp(200, CATALOGUE), _resp(200, PROJECT), _resp(200, {"tree": [], "truncated": False}),
+            ]
             self.client.post(
                 "/api/graph/import/github/",
                 data=json.dumps({"repo": "acme/shop", "branch": "main"}),

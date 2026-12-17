@@ -28,6 +28,15 @@ def _mock_github_ok(workspace=None):
     return mock
 
 
+def _mock_github_empty_tree():
+    """A commit whose tree holds nothing to weigh, so the import stores no weights."""
+    mock = MagicMock()
+    mock.ok = True
+    mock.status_code = 200
+    mock.json.return_value = {"tree": [], "truncated": False}
+    return mock
+
+
 def _mock_github_404():
     mock = MagicMock()
     mock.ok = False
@@ -129,6 +138,8 @@ class ImportFromGitHubTest(TestCase):
         mock_get.side_effect = [
             _mock_github_404(), _mock_github_ok(),
             _mock_github_404(), _mock_github_404(),
+            _mock_github_404(), _mock_github_404(),
+            # The weighing read of the commit's tree, which this repo answers no better than its members.
             _mock_github_404(), _mock_github_404(),
         ]
         resp = self._post({"repo": "someoneelse/public-repo"})
@@ -240,8 +251,8 @@ class ImportFromGitHubTest(TestCase):
         self.assertEqual(resp.status_code, 201)
         pm = ProjectMap.objects.get(project_id="github:owner/repo")
         self.assertEqual(pm.github_branch, "develop")
-        call_url = mock_get.call_args[0][0]
-        self.assertIn("ref=develop", call_url)
+        workspace_reads = [c[0][0] for c in mock_get.call_args_list if "contents/.seeforce/workspace.json" in c[0][0]]
+        self.assertIn("ref=develop", workspace_reads[0])
 
 
 class SyncFromGitHubTest(TestCase):
@@ -430,7 +441,9 @@ class ImportStoresCatalogueTest(TestCase):
 
     @patch("apps.graph.views.github_import.http_requests.get")
     def test_catalogue_is_stored_from_the_same_commit_as_the_model(self, mock_get):
-        mock_get.side_effect = [_mock_github_ok(), _mock_github_ok(SAMPLE_CATALOGUE), _mock_github_404()]
+        mock_get.side_effect = [
+            _mock_github_ok(), _mock_github_ok(SAMPLE_CATALOGUE), _mock_github_404(), _mock_github_empty_tree(),
+        ]
         resp = self.client.post(
             "/api/graph/import/github/",
             data=json.dumps({"repo": "owner/repo"}),
@@ -443,7 +456,9 @@ class ImportStoresCatalogueTest(TestCase):
 
     @patch("apps.graph.views.github_import.http_requests.get")
     def test_a_missing_catalogue_stores_null_rather_than_failing_the_import(self, mock_get):
-        mock_get.side_effect = [_mock_github_ok(), _mock_github_404(), _mock_github_404()]
+        mock_get.side_effect = [
+            _mock_github_ok(), _mock_github_404(), _mock_github_404(), _mock_github_empty_tree(),
+        ]
         resp = self.client.post(
             "/api/graph/import/github/",
             data=json.dumps({"repo": "owner/repo"}),

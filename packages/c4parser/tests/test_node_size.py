@@ -1,8 +1,9 @@
-"""Each container and component is weighed by the lines of code of the files it owns."""
+"""A scanned tree weighs its containers and components by the lines of the files they own."""
 import subprocess
 
 from c4parser.builder import build
 from c4parser.scanner import count_lines, scan
+from c4parser.weigh import apply_weights, weigh_workspace
 
 SYSTEM = '"""\n@c1:system\nname: S\nshort_desc: s\ndescription: |\n  - a system\n"""\n'
 CONTAINER = '"""\n@c2:container\nname: C\nsystem: S\nshort_desc: c\ndescription: |\n  - a container\n"""\n'
@@ -32,7 +33,9 @@ def _workspace(tmp_path) -> dict:
     (tmp_path / "b" / "shared.py").write_text(COMPONENT.format(name="Beta") + COMPONENT.format(name="Gamma") + _code(50))
     (tmp_path / "lib").mkdir()
     (tmp_path / "lib" / "util.py").write_text(_code(60))
-    return build(scan(str(tmp_path)), line_counts=count_lines(str(tmp_path)))
+    workspace = build(scan(str(tmp_path)))
+    apply_weights(workspace, weigh_workspace(workspace, count_lines(str(tmp_path))))
+    return workspace
 
 
 def test_count_lines_skips_blank_lines(tmp_path):
@@ -60,7 +63,8 @@ def test_container_weighs_its_files_and_its_components(tmp_path):
     assert system["loc"] == cont["loc"]
 
 
-def test_no_line_counts_leaves_the_workspace_unchanged(tmp_path):
+def test_a_built_workspace_carries_no_weight_of_its_own(tmp_path):
+    # NOTE: weights never enter workspace.json, so that a one-line edit cannot conflict across pull requests.
     (tmp_path / "sys.py").write_text(SYSTEM)
     (tmp_path / "cont.py").write_text(CONTAINER + COMPONENT.format(name="Alpha"))
     workspace = build(scan(str(tmp_path)))

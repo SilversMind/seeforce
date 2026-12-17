@@ -138,8 +138,32 @@ class DeltaViewTest(TestCase):
         with token, listing as listed, reads:
             self.client.get(f"/api/graph/{self.pm.id}/delta/view/C2/?pr=42")
         assert [c.args[0] for c in listed.call_args_list] == [
-            "https://api.github.com/repos/acme/shop/pulls/42"
+            "https://api.github.com/repos/acme/shop/pulls/42",
+            # Each side is weighed from its own commit's tree, since no weight is committed (docs/adr/0004).
+            "https://api.github.com/repos/acme/shop/git/trees/base1?recursive=1",
+            "https://api.github.com/repos/acme/shop/git/trees/head1?recursive=1",
         ]
+
+    def test_each_side_is_sized_from_its_own_commit(self):
+        tree = {"tree": [
+            {"path": "shop-api-order.py", "type": "blob", "size": 4000},
+            {"path": "shop-api-audit.py", "type": "blob", "size": 1000},
+        ]}
+        ignore = _resp(200)
+        ignore.text = ""
+        token = patch("apps.graph.views.delta._github_token", return_value="tok")
+        listing = patch("apps.graph.views.delta._get_contents", side_effect=[
+            _resp(200, OPEN_PULL), _resp(200, tree), ignore, _resp(200, tree), ignore,
+        ])
+        reads = patch("apps.graph.views.github_import._get_contents",
+                      side_effect=[_resp(200, BASE_WS), _resp(200, HEAD_WS)])
+        with token, listing, reads:
+            res = self.client.get(f"/api/graph/{self.pm.id}/delta/view/C3/?pr=42&container=shop-api")
+        assert res.status_code == 200, res.json()
+        sizes = {n["id"]: n["data"].get("size") for n in res.json()["nodes"]}
+        # The order component's file weighs four times the audit one's, so the smaller node sits at the bottom of the range.
+        assert sizes["shop-api-order"] == 1.0
+        assert sizes["shop-api-audit"] == 0.0
 
     def test_a_baseline_missing_on_one_side_names_that_side(self):
         token, listing, reads = self._patch(_resp(200, OPEN_PULL), _resp(404), _resp(404))

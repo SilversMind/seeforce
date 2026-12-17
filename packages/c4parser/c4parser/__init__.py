@@ -12,7 +12,6 @@ description: |
 short_desc: Parses C4 annotations from source files into workspace.json
 """
 from .builder import (
-    attribute_lines,
     build,
     edge_label,
     find_empty_containers,
@@ -50,8 +49,16 @@ from .features import (
     load_catalogue,
     review_flags,
 )
-from .scanner import DEFAULT_EXTENSIONS, count_lines, format_description, scan
+from .scanner import (
+    DEFAULT_EXTENSIONS,
+    count_lines,
+    format_description,
+    keep_source_paths,
+    parse_c4ignore,
+    scan,
+)
 from .types import C4Component, C4Container, C4Element, C4System
+from .weigh import apply_weights, weigh_workspace
 
 __all__ = [
     "DEFAULT_EXTENSIONS",
@@ -65,7 +72,7 @@ __all__ = [
     "Category",
     "Delta",
     "Feature",
-    "attribute_lines",
+    "apply_weights",
     "broken_features",
     "build",
     "changed_capabilities",
@@ -85,13 +92,16 @@ __all__ = [
     "find_unreadable_descriptions",
     "flatten",
     "format_description",
+    "keep_source_paths",
     "load_catalogue",
     "merge_flows",
     "merge_labels",
+    "parse_c4ignore",
     "parse_capabilities",
     "render_broken_features",
     "render_markdown",
     "review_flags",
     "scan",
     "split_flows",
+    "weigh_workspace",
 ]

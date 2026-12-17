@@ -45,12 +45,7 @@ def _load_c4ignore(root_path: str) -> list[str]:
     root = Path(root_path)
     for candidate in (root / ".seeforce" / ".c4ignore", root / ".c4ignore"):
         if candidate.exists():
-            patterns = []
-            for line in candidate.read_text(encoding="utf-8").splitlines():
-                line = line.strip().rstrip("/")
-                if line and not line.startswith("#"):
-                    patterns.append(line)
-            return patterns
+            return parse_c4ignore(candidate.read_text(encoding="utf-8"))
     return []
 
 
@@ -59,6 +54,39 @@ def _is_ignored(name: str, patterns: list[str], rel_path: str = "") -> bool:
     # magic. `examples` only excludes the root-level examples/, not sub/examples/.
     target = rel_path if rel_path else name
     return any(fnmatch.fnmatch(target, p) for p in patterns)
+
+
+def keep_source_paths(
+    paths,
+    extensions: set[str] | None = None,
+    excludes: set[str] | None = None,
+    patterns: list[str] | None = None,
+) -> list[str]:
+    """The subset of repo-relative paths a scan of the same tree would have read, for callers holding a path listing."""
+    exts = extensions or _DEFAULT_EXTENSIONS
+    excl = _DEFAULT_EXCLUDES if excludes is None else excludes
+    pats = patterns or []
+    kept = []
+    for path in paths:
+        parts = path.split("/")
+        if not any(path.endswith(e) for e in exts) or any(part in excl for part in parts[:-1]):
+            continue
+        # NOTE: the walking scan prunes an ignored directory, so every ancestor has to be tested, not just the file.
+        prefixes = ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+        if any(_is_ignored(prefix.split("/")[-1], pats, rel_path=prefix) for prefix in prefixes):
+            continue
+        kept.append(path)
+    return kept
+
+
+def parse_c4ignore(text: str) -> list[str]:
+    """The patterns a .c4ignore holds, for a caller that read the file itself rather than from a working tree."""
+    patterns = []
+    for line in text.splitlines():
+        line = line.strip().rstrip("/")
+        if line and not line.startswith("#"):
+            patterns.append(line)
+    return patterns
 
 
 def _strip_comment_stars(block: str) -> str:

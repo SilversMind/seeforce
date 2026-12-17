@@ -38,3 +38,6 @@ specs/
 
 # built by `seeforce bundle`, uploaded rather than committed
 .seeforce.zip
+
+# weights a scan derives from file sizes; see docs/adr/0004 — committing them conflicts on every merge
+.seeforce/loc.json
