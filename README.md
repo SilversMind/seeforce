@@ -105,13 +105,18 @@ redirect are all derived from it. It defaults to `http://localhost:3000`:
 SEEFORCE_BASE_URL=http://workstation.lan:3000 docker compose up
 ```
 
-Sign-up stays closed, so create the first account yourself:
+Sign-up stays closed. The first start creates one `admin` account and prints its password in
+the startup output — read it there, open `$SEEFORCE_BASE_URL` and sign in. A later start finds
+the account and changes nothing. Set `SEEFORCE_ADMIN_PASSWORD` to choose the password instead of
+reading it from the logs, and create further accounts from `/admin/`.
+
+Point the CLI at your instance so it stops addressing the hosted service:
 
 ```bash
-docker compose exec backend python manage.py createsuperuser
+seeforce login --api-url $SEEFORCE_BASE_URL
 ```
 
-Then open `$SEEFORCE_BASE_URL` and sign in with that username and password.
+`seeforce mcp install` then wires the MCP server to the same instance.
 
 **What on-prem does not have:** GitHub import and sync, and the pull request picker in the map.
 Upload a `.seeforce/workspace.json` with `+ New project` instead. `seeforce delta` still works —

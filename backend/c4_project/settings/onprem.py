@@ -7,6 +7,8 @@ from .dev import *
 
 DEBUG = False
 
+SEEFORCE_ONPREM = True
+
 # GitHub OAuth cannot come back to an internal hostname, so password login is the way in here.
 ROOT_URLCONF = "c4_project.password_urls"
 

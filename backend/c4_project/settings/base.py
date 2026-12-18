@@ -100,6 +100,9 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
+# True only on a self-hosted instance; gates the first-account seeding.
+SEEFORCE_ONPREM = False
+
 SOCIALACCOUNT_PROVIDERS = {
     "github": {
         "SCOPE": ["user:email"],

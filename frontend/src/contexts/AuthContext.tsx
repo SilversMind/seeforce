@@ -42,7 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchMe()
       .then(({ user, githubConfigured }) => { setUser(user); setGithubConfigured(githubConfigured); })
-      .catch((err) => { console.error("fetchMe error:", err); setUser(null); })
+      // NOTE: a failed probe must not leave GitHub as the only offer — on a self-hosted instance that hides the one way in.
+      .catch((err) => { console.error("fetchMe error:", err); setUser(null); setGithubConfigured(false); })
       .finally(() => setIsLoading(false));
   }, []);
 
