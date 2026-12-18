@@ -14,7 +14,7 @@
           {
             "id": "rel-person-developer-seeforce",
             "destinationId": "seeforce",
-            "description": "- signs in with GitHub\n- imports workspaces\n- explores and edits diagrams\n- opens share links",
+            "description": "- signs in with GitHub, or a password when self-hosted\n- imports workspaces\n- explores and edits diagrams\n- opens share links",
             "short_desc": "imports, explores and shares diagrams",
             "technology": "HTTPS",
             "tags": "Relationship"
@@ -243,6 +243,25 @@
                 ]
               },
               {
+                "id": "seeforce-backend-initial-user-seeder",
+                "name": "Initial User Seeder",
+                "description": "- Creates the one administrator account a self-hosted instance starts with, and only when the instance has none\n- Takes the password from SEEFORCE_ADMIN_PASSWORD, or draws one and prints it so the operator can read it in the startup output\n- Refuses to run outside the self-hosted profile, so no deployment of SeeForce's own can be seeded by accident",
+                "short_desc": "Seeds the first administrator account on a self-hosted instance",
+                "technology": "",
+                "source_file": "backend/apps/graph/management/commands/ensure_initial_user.py",
+                "tags": "Element,Component",
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-backend-initial-user-seeder-seeforce-database-database",
+                    "destinationId": "seeforce-database-database",
+                    "description": "creates the first superuser row when the instance has no account",
+                    "short_desc": "",
+                    "technology": "",
+                    "tags": "Relationship"
+                  }
+                ]
+              },
+              {
                 "id": "seeforce-backend-local-scan-command",
                 "name": "Local Scan Command",
                 "description": "- Runs `manage.py scan` on one or more local repo paths\n- Creates or updates the scanned project's ProjectMap",
@@ -280,7 +299,7 @@
               {
                 "id": "seeforce-backend-auth-api",
                 "name": "Auth API",
-                "description": "- Serves the auth endpoints:\n  - /api/auth/me/ session check\n  - /api/auth/logout/\n- Reports whether the user has a GitHub App installation\n- Returns the GitHub App install/configure URL",
+                "description": "- Serves the auth endpoints:\n  - /api/auth/me/ session check\n  - /api/auth/logout/\n- Reports whether the user has a GitHub App installation\n- Tells the login page whether GitHub sign-in is configured at all\n- Returns the GitHub App install/configure URL",
                 "short_desc": "Checks the session, logs out and reports GitHub App status",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/auth.py",
@@ -307,7 +326,7 @@
               {
                 "id": "seeforce-backend-cli-token-exchange",
                 "name": "CLI Token Exchange",
-                "description": "- Sends an unauthenticated caller through the GitHub login first\n- Mints the signed-in user's API token\n- Redirects the browser to the port the local CLI listens on",
+                "description": "- Sends an unauthenticated caller through the login page first\n- Mints the signed-in user's API token\n- Redirects the browser to the port the local CLI listens on",
                 "short_desc": "Mints the API token and redirects it to the waiting local CLI",
                 "technology": "Python / Django",
                 "source_file": "backend/apps/graph/views/cli_auth.py",
@@ -1076,7 +1095,7 @@
               {
                 "id": "seeforce-frontend-auth-context",
                 "name": "Auth Context",
-                "description": "- Checks the session when the app loads\n- Exposes the signed-in user and logout to the app",
+                "description": "- Checks the session when the app loads\n- Exposes the signed-in user and logout to the app\n- Passes on whether GitHub sign-in is configured, so the login page knows what to offer",
                 "short_desc": "React auth state — checks session on load, exposes logout",
                 "technology": "",
                 "source_file": "frontend/src/contexts/AuthContext.tsx",

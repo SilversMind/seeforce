@@ -1,3 +1,5 @@
+import { useAuth } from "../contexts/AuthContext";
+
 const FEATURES: { icon: React.ReactNode; title: string; desc: string }[] = [
   {
     icon: (
@@ -25,21 +27,44 @@ const FEATURES: { icon: React.ReactNode; title: string; desc: string }[] = [
     title: "MCP server built-in",
     desc: "Your AI assistant gets live architecture context instantly. Prevent bad implementation decisions. Keep the codebase readable. Save tokens.",
   },
-  {
-    icon: (
-      <>
-        <line x1="6" y1="3" x2="6" y2="15" />
-        <circle cx="18" cy="6" r="3" />
-        <circle cx="6" cy="18" r="3" />
-        <path d="M18 9a9 9 0 0 1-9 9" />
-      </>
-    ),
-    title: "GitHub-native",
-    desc: "Import and sync your architecture straight from your repo.",
-  },
 ];
 
+const GITHUB_FEATURE = {
+  icon: (
+    <>
+      <line x1="6" y1="3" x2="6" y2="15" />
+      <circle cx="18" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M18 9a9 9 0 0 1-9 9" />
+    </>
+  ),
+  title: "GitHub-native",
+  desc: "Import and sync your architecture straight from your repo.",
+};
+
+function PasswordLoginLink() {
+  return (
+    <a
+      href="/accounts/login/"
+      style={{
+        padding: "0.65rem 1.4rem",
+        background: "var(--c4-text-primary)",
+        color: "var(--c4-page-bg)",
+        borderRadius: "6px",
+        textDecoration: "none",
+        fontWeight: 600,
+        fontSize: "0.95rem",
+      }}
+    >
+      Sign in
+    </a>
+  );
+}
+
 export default function LoginPage() {
+  const { githubConfigured } = useAuth();
+  const features = githubConfigured ? [...FEATURES, GITHUB_FEATURE] : FEATURES;
+
   return (
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden", background: "var(--c4-page-bg)" }}>
       <div className="login-bg-grid" aria-hidden="true" />
@@ -70,6 +95,8 @@ export default function LoginPage() {
           See what your project's codebase really looks like. AI adds the blocks, but you build the product.
         </p>
 
+        {githubConfigured ? (
+          <>
         <a
           href="/accounts/github/login/"
           style={{
@@ -123,6 +150,10 @@ export default function LoginPage() {
             Soon
           </span>
         </button>
+          </>
+        ) : (
+          <PasswordLoginLink />
+        )}
       </div>
 
       <ul
@@ -138,7 +169,7 @@ export default function LoginPage() {
           width: "100%",
         }}
       >
-        {FEATURES.map((f) => (
+        {features.map((f) => (
           <li
             key={f.title}
             style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start", flex: "1 1 15rem", maxWidth: "15rem" }}

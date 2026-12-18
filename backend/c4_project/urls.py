@@ -21,7 +21,7 @@ GITHUB_ONLY_ACCOUNT_URLS = [
 
 
 def build_urlpatterns(account_urls):
-    """Assembles the URL conf around the chosen account routes; preview_urls reuses it."""
+    """Assembles the URL conf around the chosen account routes; preview and on-prem reuse it."""
     return [
         path("cli/auth/", cli_auth),
         path("github-app/setup/", github_app_setup),

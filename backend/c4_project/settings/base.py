@@ -59,7 +59,8 @@ WHITENOISE_INDEX_FILE = True
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "../frontend/dist"],
+        # NOTE: templates/ first, so account/login.html overrides allauth's unstyled page.
+        "DIRS": [BASE_DIR / "templates", BASE_DIR / "../frontend/dist"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -98,6 +99,9 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
+
+# True only on a self-hosted instance; gates the first-account seeding.
+SEEFORCE_ONPREM = False
 
 SOCIALACCOUNT_PROVIDERS = {
     "github": {

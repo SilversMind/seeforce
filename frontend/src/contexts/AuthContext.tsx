@@ -5,6 +5,7 @@ container: Frontend
 description: |
   - Checks the session when the app loads
   - Exposes the signed-in user and logout to the app
+  - Passes on whether GitHub sign-in is configured, so the login page knows what to offer
 short_desc: React auth state — checks session on load, exposes logout
 uses:
   - Auth API:
@@ -21,24 +22,28 @@ import type { AuthUser } from "../services/api";
 
 interface AuthContextValue {
   user: AuthUser | null;
+  githubConfigured: boolean;
   isLoading: boolean;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
+  githubConfigured: true,
   isLoading: true,
   logout: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [githubConfigured, setGithubConfigured] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     fetchMe()
-      .then(setUser)
-      .catch((err) => { console.error("fetchMe error:", err); setUser(null); })
+      .then(({ user, githubConfigured }) => { setUser(user); setGithubConfigured(githubConfigured); })
+      // NOTE: a failed probe must not leave GitHub as the only offer — on a self-hosted instance that hides the one way in.
+      .catch((err) => { console.error("fetchMe error:", err); setUser(null); setGithubConfigured(false); })
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -48,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, logout }}>
+    <AuthContext.Provider value={{ user, githubConfigured, isLoading, logout }}>
       {children}
     </AuthContext.Provider>
   );

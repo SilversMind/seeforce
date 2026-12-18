@@ -1,0 +1,55 @@
+{% comment %}Overrides allauth's own page, so a failed password login stays on an instance-styled page.{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · SeeForce</title>
+  <style>
+    :root { --bg: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f172a; --text: #f0f6fc; --muted: #8b949e; --border: #30363d; }
+    }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif;
+    }
+    main { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; width: 17rem; padding: 2rem 1.5rem; }
+    img { width: 180px; height: auto; }
+    form { display: flex; flex-direction: column; gap: 0.7rem; width: 100%; }
+    input[type=text], input[type=password], input[type=email] {
+      padding: 0.55rem 0.7rem; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.95rem; width: 100%; box-sizing: border-box;
+    }
+    button {
+      padding: 0.6rem 1.3rem; border: none; border-radius: 6px; background: var(--text); color: var(--bg);
+      font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    .errors { margin: 0; padding: 0; list-style: none; color: #e5534b; font-size: 0.85rem; }
+    .hint { color: var(--muted); font-size: 0.78rem; text-align: center; }
+    label { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/logo.png" alt="SeeForce">
+    <form method="post" action="{% url 'account_login' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% for field in form.visible_fields %}
+        {% if field.errors %}
+          <ul class="errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+        {{ field }}
+      {% endfor %}
+      {% if redirect_field_value %}
+        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+      {% endif %}
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="hint">Accounts are created by the administrator with <code>manage.py createsuperuser</code>.</p>
+  </main>
+</body>
+</html>

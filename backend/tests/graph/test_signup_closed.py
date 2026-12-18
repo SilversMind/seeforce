@@ -17,7 +17,7 @@ def _sociallogin():
     )
 
 
-@override_settings(ROOT_URLCONF="c4_project.preview_urls")
+@override_settings(ROOT_URLCONF="c4_project.password_urls")
 class PasswordSignupClosedTest(TestCase):
     """Production does not route these pages at all; a preview does, and must still refuse."""
 

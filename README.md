@@ -91,12 +91,48 @@ Supported languages: Python, TypeScript, JavaScript, Go, Rust, Java, C#, Ruby.
 
 ---
 
+## Self-hosting (on-premise)
+
+`docker-compose up` runs SeeForce on your own machine with **password login** — no GitHub
+OAuth app, no GitHub environment variables. GitHub OAuth cannot redirect back to an internal
+hostname, so the on-prem profile (`c4_project.settings.onprem`) routes allauth's password form
+instead of the GitHub button.
+
+Set one variable to the address people type in their browser — hosts, CORS and the post-login
+redirect are all derived from it. It defaults to `http://localhost:3000`:
+
+```bash
+SEEFORCE_BASE_URL=http://workstation.lan:3000 docker compose up
+```
+
+Sign-up stays closed. The first start creates one `admin` account and prints its password in
+the startup output — read it there, open `$SEEFORCE_BASE_URL` and sign in. A later start finds
+the account and changes nothing. Set `SEEFORCE_ADMIN_PASSWORD` to choose the password instead of
+reading it from the logs, and create further accounts from `/admin/`.
+
+Point the CLI at your instance so it stops addressing the hosted service:
+
+```bash
+seeforce login --api-url $SEEFORCE_BASE_URL
+```
+
+`seeforce mcp install` then wires the MCP server to the same instance.
+
+**What on-prem does not have:** GitHub import and sync, and the pull request picker in the map.
+Upload a `.seeforce/workspace.json` with `+ New project` instead. `seeforce delta` still works —
+it compares two revisions from the local git checkout without touching GitHub.
+
+To run with GitHub OAuth instead, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` and switch
+`DJANGO_SETTINGS_MODULE` back to `c4_project.settings.dev`.
+
+---
+
 ## Stack
 
 | Layer | Tech |
 |---|---|
 | Backend | Django + Django REST Framework |
-| Auth | django-allauth (GitHub OAuth) |
+| Auth | django-allauth (GitHub OAuth, or password on-prem) |
 | Frontend | React + React Flow + ELK layout |
 | DB | PostgreSQL |
 | Deploy | Render |

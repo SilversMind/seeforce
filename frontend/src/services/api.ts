@@ -49,6 +49,12 @@ export interface AuthUser {
   avatar_url: string;
   github_app_installed: boolean;
   github_app_install_url: string | null;
+  github_configured: boolean;
+}
+
+export interface AuthStatus {
+  user: AuthUser | null;
+  githubConfigured: boolean;
 }
 
 export interface CatalogueStep {
@@ -447,11 +453,13 @@ export async function fetchShareInfo(token: string): Promise<ShareInfo> {
   return body;
 }
 
-export async function fetchMe(): Promise<AuthUser | null> {
+export async function fetchMe(): Promise<AuthStatus> {
   const res = await fetch("/api/auth/me/");
-  if (res.status === 401) return null;
+  // NOTE: the 401 body still carries github_configured, which the login page needs signed out.
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401) return { user: null, githubConfigured: body.github_configured ?? true };
   if (!res.ok) throw new Error(`fetchMe failed: ${res.status}`);
-  return res.json();
+  return { user: body, githubConfigured: body.github_configured ?? true };
 }
 
 export async function logout(): Promise<void> {
