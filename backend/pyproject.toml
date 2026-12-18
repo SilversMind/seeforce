@@ -26,7 +26,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "c4_project.settings.dev"
+DJANGO_SETTINGS_MODULE = "c4_project.settings.test"
 pythonpath = ["."]
 
 [tool.hatch.build.targets.wheel]
