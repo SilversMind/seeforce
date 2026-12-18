@@ -33,8 +33,8 @@
           {
             "id": "rel-seeforce-github",
             "destinationId": "github",
-            "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists a commit's blob sizes to weigh a linked project",
-            "short_desc": "signs in, fetches repos, PRs and blob sizes",
+            "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists the size of every file at a commit, to size the map's nodes",
+            "short_desc": "signs in, fetches repos, PRs and file sizes",
             "tags": "Relationship"
           }
         ],
@@ -81,8 +81,8 @@
               {
                 "id": "rel-seeforce-backend-github",
                 "destinationId": "github",
-                "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists a commit's blob sizes to weigh a linked project",
-                "short_desc": "signs in, fetches repos, PRs and blob sizes",
+                "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists the size of every file at a commit, to size the map's nodes",
+                "short_desc": "signs in, fetches repos, PRs and file sizes",
                 "technology": "HTTPS",
                 "tags": "Relationship"
               },
@@ -210,8 +210,8 @@
               {
                 "id": "seeforce-backend-repository-weigher",
                 "name": "Repository Weigher",
-                "description": "- Lists a commit's blobs with their byte sizes from GitHub, in one call\n- Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore\n- Weighs the workspace's elements from those sizes, converted to lines at the repository's measured byte density\n- Caches a commit's weights for a day, keyed by the credential that read them",
-                "short_desc": "Sizes a linked project's nodes from the repository's blob sizes",
+                "description": "- Reads the byte size of every file at one commit from GitHub, in a single call\n- Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore\n- Turns those bytes into an approximate line count, at the 44 bytes a line measured on this repository\n- Caches a commit's sizes for a day, keyed by the credential that read them",
+                "short_desc": "Sizes a linked project's nodes from the size of its files on GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/weights.py",
                 "tags": "Element,Component",
@@ -219,7 +219,7 @@
                   {
                     "id": "rel-seeforce-backend-repository-weigher-seeforce-annotation-parser-workspace-weigher",
                     "destinationId": "seeforce-annotation-parser-workspace-weigher",
-                    "description": "hands it the blob sizes to attribute to the workspace's elements",
+                    "description": "hands it the file sizes, gets back a size per element",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -235,8 +235,8 @@
                   {
                     "id": "rel-seeforce-backend-repository-weigher-github",
                     "destinationId": "github",
-                    "description": "lists a commit's blobs with their sizes, and reads the repository's .c4ignore",
-                    "short_desc": "lists a commit's blobs",
+                    "description": "lists every file at one commit with its byte size, and reads the repository's .c4ignore",
+                    "short_desc": "lists a commit's file sizes",
                     "technology": "HTTPS",
                     "tags": "Relationship"
                   }
@@ -420,7 +420,7 @@
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write\n- Weighs the commit's tree in place of the weights git never carries, so a linked project is sized",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write\n- Asks for the size of every element at that commit, which git does not store, and adds it to the bundle",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/github_import.py",
@@ -453,7 +453,7 @@
                   {
                     "id": "rel-seeforce-backend-github-import-seeforce-backend-repository-weigher",
                     "destinationId": "seeforce-backend-repository-weigher",
-                    "description": "asks it for the commit's weights, since git never carries them",
+                    "description": "asks it how big each element is at that commit",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"
@@ -1350,8 +1350,8 @@
               {
                 "id": "seeforce-annotation-parser-workspace-weigher",
                 "name": "Workspace Weigher",
-                "description": "- Gives each sized file to the elements annotated nearest to it, components before containers\n- Rolls a container's weight up from its own files plus its components', and a system's from its containers'\n- Writes the weights onto a workspace's elements as the loc the view sizes nodes by",
-                "short_desc": "Weighs a workspace's elements from a path-to-size map",
+                "description": "- Charges each file's size to the component annotated inside it, or to the closest annotated folder above it\n- Sums a container's size from its own files plus its components', and a system's from its containers'\n- Writes each total onto the element as loc, the number the map reads to decide how big to draw it",
+                "short_desc": "Turns a file-size list into the size of every element on the map",
                 "technology": "",
                 "source_file": "packages/c4parser/c4parser/weigh.py",
                 "tags": "Element,Component",

@@ -3,16 +3,16 @@
 name: Repository Weigher
 container: Backend
 description: |
-  - Lists a commit's blobs with their byte sizes from GitHub, in one call
+  - Reads the byte size of every file at one commit from GitHub, in a single call
   - Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore
-  - Weighs the workspace's elements from those sizes, converted to lines at the repository's measured byte density
-  - Caches a commit's weights for a day, keyed by the credential that read them
-short_desc: Sizes a linked project's nodes from the repository's blob sizes
+  - Turns those bytes into an approximate line count, at the 44 bytes a line measured on this repository
+  - Caches a commit's sizes for a day, keyed by the credential that read them
+short_desc: Sizes a linked project's nodes from the size of its files on GitHub
 uses:
-- Workspace Weigher: "hands it the blob sizes to attribute to the workspace's elements"
+- Workspace Weigher: "hands it the file sizes, gets back a size per element"
 - Annotation Scanner: "reads the repository's .c4ignore patterns and the paths a scan would keep"
-- GitHub: "lists a commit's blobs with their sizes, and reads the repository's .c4ignore"
-  short_desc: "lists a commit's blobs"
+- GitHub: "lists every file at one commit with its byte size, and reads the repository's .c4ignore"
+  short_desc: "lists a commit's file sizes"
   technology: HTTPS
 """
 import hashlib
