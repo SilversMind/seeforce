@@ -618,12 +618,21 @@
               {
                 "id": "seeforce-seeforce-cli-bundle-command",
                 "name": "Bundle Command",
-                "description": "- Runs `seeforce bundle` over a scanned repo\n- Writes the .seeforce.zip the upload screen expects, holding only the contract's members\n- Refuses without .seeforce/workspace.json, telling you to scan first\n- Reports the optional members it left out, the feature catalogue included",
+                "description": "- Runs `seeforce bundle` over a scanned repo\n- Writes the .seeforce.zip the upload screen expects, holding only workspace.json, features.json and project.json\n- Refuses without .seeforce/workspace.json, telling you to scan first\n- Reports which of the two optional files it left out, the feature catalogue included",
                 "short_desc": "Packs .seeforce/ into the zip the upload screen expects",
                 "technology": "",
                 "source_file": "cli/seeforce_cli/commands/bundle.py",
                 "tags": "Element,Component",
-                "relationships": []
+                "relationships": [
+                  {
+                    "id": "rel-seeforce-seeforce-cli-bundle-command-seeforce-backend-bundle-ingest",
+                    "destinationId": "seeforce-backend-bundle-ingest",
+                    "description": "writes the .seeforce.zip it reads: workspace.json, plus features.json and project.json when scanned",
+                    "short_desc": "",
+                    "technology": "zip",
+                    "tags": "Relationship"
+                  }
+                ]
               },
               {
                 "id": "seeforce-seeforce-cli-delta-command",
