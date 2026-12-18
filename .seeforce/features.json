@@ -19,7 +19,46 @@
           "entry_points": [
             "cli:seeforce scan"
           ],
-          "paths": []
+          "paths": [
+            {
+              "trigger": "A developer runs `seeforce scan .` at the root of an annotated repo.",
+              "steps": [
+                {
+                  "kind": "hop",
+                  "from": "Scan Command (SeeForce CLI)",
+                  "to": "Annotation Scanner (Annotation Parser)",
+                  "carries": "the repo root and the file extensions to read",
+                  "comes_back": "every annotation block found in the source files, and each file's line count",
+                  "description": "Parses the repo's annotation blocks and measures the files holding them.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/scan.py:57",
+                    "cli/seeforce_cli/commands/scan.py:65"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Scan Command (SeeForce CLI)",
+                  "to": "Workspace Builder (Annotation Parser)",
+                  "carries": "the parsed elements, in the order they were found",
+                  "comes_back": "the assembled workspace, or a validation error naming the reference that resolves to nothing",
+                  "description": "Resolves the references between the parsed elements into one workspace.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/scan.py:67"
+                  ]
+                },
+                {
+                  "kind": "action",
+                  "at": "Scan Command (SeeForce CLI)",
+                  "description": "Prints the advisory warnings, then writes the workspace and the node weights beside it.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/scan.py:89",
+                    "cli/seeforce_cli/commands/scan.py:116",
+                    "cli/seeforce_cli/commands/scan.py:122"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "import-a-project-from-github",
@@ -237,14 +276,157 @@
             "Sharing API (Backend)",
             "Shared Map (Frontend)",
             "Architecture Visualizer (Frontend)",
-            "Database (Database)"
+            "Database (Database)",
+            "Graph transformer (Backend)"
           ],
           "reviewed_at": null,
           "entry_points": [
             "http:api/graph/<int:project_map_id>/share/",
             "page:/share/:token"
           ],
-          "paths": []
+          "paths": [
+            {
+              "trigger": "The owner opens the share modal on their project and generates a link.",
+              "steps": [
+                {
+                  "kind": "hop",
+                  "from": "Project Workspace (Frontend)",
+                  "to": "API Client (Frontend)",
+                  "carries": "the project the owner asked a link for, as a POST once they click Generate share link",
+                  "comes_back": "the share token the modal shows as a /share/<token> URL",
+                  "description": "Asks for the project's share token and puts the resulting link in the modal.",
+                  "source_locations": [
+                    "frontend/src/pages/GraphView.tsx:46",
+                    "frontend/src/pages/GraphView.tsx:60"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "API Client (Frontend)",
+                  "to": "Sharing API (Backend)",
+                  "carries": "a POST to api/graph/<id>/share/, authenticated as the project's owner",
+                  "comes_back": "the project's one share token",
+                  "description": "Posts the mint request on the owner-only share endpoint.",
+                  "source_locations": [
+                    "frontend/src/services/api.ts:431",
+                    "backend/apps/graph/urls.py:21"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Sharing API (Backend)",
+                  "to": "Database (Database)",
+                  "carries": "a ShareToken row holding 32 random url-safe bytes, created only when the project has none",
+                  "comes_back": "the token, the one already stored or the one just created",
+                  "description": "Stores one share token per project, so a second generate returns the first link.",
+                  "source_locations": [
+                    "backend/apps/graph/views/sharing.py:48",
+                    "backend/apps/graph/views/sharing.py:51"
+                  ]
+                }
+              ]
+            },
+            {
+              "trigger": "A visitor opens a /share/<token> link, with or without an account.",
+              "steps": [
+                {
+                  "kind": "hop",
+                  "from": "Shared Map (Frontend)",
+                  "to": "API Client (Frontend)",
+                  "carries": "the token read out of the /share/:token route",
+                  "comes_back": "the shared project's id, name and owner, or an invalid-link error",
+                  "description": "Resolves the token into the project the page is about.",
+                  "source_locations": [
+                    "frontend/src/pages/SharePage.tsx:31",
+                    "frontend/src/services/api.ts:443"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "API Client (Frontend)",
+                  "to": "Sharing API (Backend)",
+                  "carries": "a GET on api/share/<token>/, sent with no credential of its own",
+                  "comes_back": "the project's metadata, 404 when the link was revoked",
+                  "description": "Reads the shared project through the public token endpoint.",
+                  "source_locations": [
+                    "frontend/src/services/api.ts:444",
+                    "backend/c4_project/urls.py:31"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Sharing API (Backend)",
+                  "to": "Database (Database)",
+                  "carries": "the token, and a ProjectAccess grant when the visitor is signed in and not the owner",
+                  "comes_back": "the ShareToken's project",
+                  "description": "Looks the token up, and records a lasting grant for a signed-in visitor.",
+                  "source_locations": [
+                    "backend/apps/graph/views/sharing.py:67",
+                    "backend/apps/graph/views/sharing.py:74"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Shared Map (Frontend)",
+                  "to": "Architecture Visualizer (Frontend)",
+                  "carries": "the project id and the token, put in the view store so the canvas reads through the share route",
+                  "description": "Hands the canvas a view that is identified by a token instead of a session.",
+                  "source_locations": [
+                    "frontend/src/pages/SharePage.tsx:34",
+                    "frontend/src/store/viewStore.ts:46"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Architecture Visualizer (Frontend)",
+                  "to": "API Client (Frontend)",
+                  "carries": "the token, the C4 level and the system or container drilled into",
+                  "comes_back": "the nodes and edges of that level",
+                  "description": "Requests the graph of the level the visitor is looking at.",
+                  "source_locations": [
+                    "frontend/src/hooks/useWorkspace.ts:55",
+                    "frontend/src/services/api.ts:302"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "API Client (Frontend)",
+                  "to": "Sharing API (Backend)",
+                  "carries": "a GET on api/share/<token>/view/<level>/, with the drill-down in the query",
+                  "comes_back": "the React Flow nodes and edges the visitor renders",
+                  "description": "Reads the shared map itself, still on the public token endpoint.",
+                  "source_locations": [
+                    "frontend/src/services/api.ts:308",
+                    "backend/c4_project/urls.py:32"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Sharing API (Backend)",
+                  "to": "Database (Database)",
+                  "carries": "the token, to read its project's workspace and every node and edge overlay on it",
+                  "comes_back": "the stored workspace and the overlays that rename and relabel it",
+                  "description": "Reads the shared project and the overlays laid over it.",
+                  "source_locations": [
+                    "backend/apps/graph/views/sharing.py:90",
+                    "backend/apps/graph/views/sharing.py:108",
+                    "backend/apps/graph/views/sharing.py:112"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Sharing API (Backend)",
+                  "to": "Graph transformer (Backend)",
+                  "carries": "the workspace, the overlays and the level asked for",
+                  "comes_back": "the React Flow nodes and edges of that level",
+                  "description": "Renders the shared workspace into the graph the visitor receives.",
+                  "source_locations": [
+                    "backend/apps/graph/views/sharing.py:116"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "ask-an-agent-for-architecture-context",
@@ -363,7 +545,54 @@
             "cli:seeforce login",
             "http:cli/auth/"
           ],
-          "paths": []
+          "paths": [
+            {
+              "trigger": "A developer runs `seeforce login` to point the CLI at their account.",
+              "steps": [
+                {
+                  "kind": "action",
+                  "at": "Login Command (SeeForce CLI)",
+                  "description": "Starts a one-shot server on a free local port and opens the browser on cli/auth/.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/login.py:99",
+                    "cli/seeforce_cli/commands/login.py:104"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "Login Command (SeeForce CLI)",
+                  "to": "CLI Token Exchange (Backend)",
+                  "carries": "the local callback port and a random state, in the query of the cli/auth/ URL the browser opens",
+                  "comes_back": "a redirect to that port carrying the API token and the state echoed back",
+                  "description": "Sends the browser through the login page and back to the waiting CLI.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/login.py:102",
+                    "backend/c4_project/urls.py:26"
+                  ]
+                },
+                {
+                  "kind": "hop",
+                  "from": "CLI Token Exchange (Backend)",
+                  "to": "Database (Database)",
+                  "carries": "the signed-in user, to get or create their auth token row",
+                  "comes_back": "the token key the redirect hands back",
+                  "description": "Mints the signed-in user's API token, or reads the one they already have.",
+                  "source_locations": [
+                    "backend/apps/graph/views/cli_auth.py:35"
+                  ]
+                },
+                {
+                  "kind": "action",
+                  "at": "Login Command (SeeForce CLI)",
+                  "description": "Refuses a state that does not match, then saves the API url and token to the user's config.",
+                  "source_locations": [
+                    "cli/seeforce_cli/commands/login.py:120",
+                    "cli/seeforce_cli/commands/login.py:123"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "install-the-mcp-server-in-an-agent",
