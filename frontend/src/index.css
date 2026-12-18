@@ -207,3 +207,5 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--c4-p
 .c4-focus-off { filter: saturate(0.25); opacity: 0.35; }
 .c4-focus-off:hover { filter: none; opacity: 1; }
 .c4-focus-on > * { outline: 2px solid var(--c4-delta-modified); outline-offset: 3px; border-radius: 6px; }
+.c4-focus-off-edge { opacity: 0.1; }
+.c4-focus-off-edge:hover { opacity: 1; }

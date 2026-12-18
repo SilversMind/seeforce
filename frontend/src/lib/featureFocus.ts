@@ -59,6 +59,7 @@ export function focusKeys(feature: CatalogueFeature | null, meta: ProjectMapMeta
 export interface StepMark {
   ordinal: number;
   description: string;
+  comesBack?: string;
   reversed: boolean;
 }
 
@@ -83,7 +84,12 @@ export function stepOrdinals(
   const systems = systemOfContainer(meta);
 
   path.steps.forEach((step, index) => {
-    const mark = { ordinal: index + 1, description: step.description, reversed: Boolean(step.reversed) };
+    const mark = {
+      ordinal: index + 1,
+      description: step.description,
+      comesBack: step.comes_back,
+      reversed: Boolean(step.reversed),
+    };
     if (step.kind === "action" && step.at) {
       for (const key of levelKeys(step.at, systems)) (out.nodes[key] ??= []).push(mark);
       return;
