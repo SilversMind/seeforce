@@ -386,9 +386,13 @@ function C4GraphInner({ focus, ordinals }: { focus?: Set<string>; ordinals?: Ste
       const steps = keyOf && ordinals
         ? ordinals.edges[edgeOrdinalKey(keyOf.get(e.source) ?? "", keyOf.get(e.target) ?? "")]
         : undefined;
-      if (!answered && !steps) return e;
+      // An edge no step crosses recedes while a feature is read, and stays hoverable at 10%.
+      const recedes = Boolean(focus?.size) && !steps;
+      if (!answered && !steps && !recedes) return e;
+      const existing = (e as { className?: string }).className ?? "";
       return {
         ...e,
+        ...(recedes ? { className: `${existing} c4-focus-off-edge`.trim() } : {}),
         data: {
           ...e.data,
           ...(answered ? { label_leans: true } : {}),
@@ -396,7 +400,7 @@ function C4GraphInner({ focus, ordinals }: { focus?: Set<string>; ordinals?: Ste
         },
       };
     });
-  }, [edges, displayNodes, activeTags, ordinals]);
+  }, [edges, displayNodes, activeTags, ordinals, focus]);
 
   return (
     <LexiconContext.Provider value={{ lexicon, setActiveTerm }}>
