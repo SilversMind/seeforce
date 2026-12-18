@@ -5,7 +5,7 @@ container: Backend
 technology: Django REST Framework
 description: |
   - Lists the linked repository's open pull requests
-  - Fetches workspace.json from GitHub at the pull request's base and head commits
+  - Fetches workspace.json from GitHub at the pull request's merge base and head commits
   - Compares the two snapshots
   - Returns the decorated C1/C2/C3 view of that comparison
   - Reads the repository with the requesting user's own installation token
@@ -19,6 +19,7 @@ uses:
 - GitHub:
   - "lists the repository's open pull requests"
   - "reads one pull request by number"
+  - "resolves the commit a pull request's branch forked from"
   short_desc: "lists and reads pull requests"
   technology: HTTPS
 - Repository Weigher: "asks for each side's element weights, so the compared map sizes its nodes"
@@ -44,6 +45,7 @@ from .github_import import _fetch_workspace_json, _get_contents, _github_token
 
 _PULLS_URL = "https://api.github.com/repos/{repo}/pulls?state=open&per_page=50"
 _PULL_URL = "https://api.github.com/repos/{repo}/pulls/{number}"
+_COMPARE_URL = "https://api.github.com/repos/{repo}/compare/{base}...{head}"
 _JSON_ACCEPT = "application/vnd.github+json"
 
 
@@ -86,9 +88,16 @@ def _option(pr: dict) -> dict:
         "head_ref": pr.get("head", {}).get("ref", ""),
         "base_ref": pr.get("base", {}).get("ref", ""),
         "head_sha": pr.get("head", {}).get("sha", ""),
-        # ponytail: GitHub's recorded base, not a freshly computed merge base — it can lag on a long-lived branch; upgrade is one call to /compare for merge_base_commit.sha.
+        # NOTE: the branch tip GitHub records, which moves on without the branch; the single-pull-request read replaces it with the merge base.
         "base_sha": pr.get("base", {}).get("sha", ""),
     }
+
+
+def _merge_base_sha(token: str | None, repo: str, option: dict) -> str:
+    """The commit the branch forked from, so commits the base gained since do not read as removals."""
+    url = _COMPARE_URL.format(repo=repo, base=option["base_sha"], head=option["head_sha"])
+    compared = _get_json(url, token, repo, absent_ok=True) or {}
+    return (compared.get("merge_base_commit") or {}).get("sha", "")
 
 
 def _open_pull_requests(user, repo: str) -> list[dict]:
@@ -102,7 +111,12 @@ def _open_pull_request(user, repo: str, number: int) -> dict | None:
     token = _github_token(user, repo)
     # NOTE: GitHub answers 404 both for a pull request that never existed and for a repo the requester cannot see, so absent_ok folds the two into "gone".
     pr = _get_json(_PULL_URL.format(repo=repo, number=number), token, repo, absent_ok=True)
-    return _option(pr) if pr and pr.get("state") == "open" else None
+    if not pr or pr.get("state") != "open":
+        return None
+    option = _option(pr)
+    # A force-pushed or deleted commit leaves no merge base to read, so the recorded tip stays the best baseline left.
+    option["base_sha"] = _merge_base_sha(token, repo, option) or option["base_sha"]
+    return option
 
 
 def _load_both(user, repo: str, option: dict) -> tuple[dict, dict]:
