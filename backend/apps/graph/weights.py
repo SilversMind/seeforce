@@ -5,7 +5,7 @@ container: Backend
 description: |
   - Lists a commit's blobs with their byte sizes from GitHub, in one call
   - Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore
-  - Weighs the workspace's elements from those sizes, so a linked project is sized without committing any count
+  - Weighs the workspace's elements from those sizes, converted to lines at the repository's measured byte density
   - Caches a commit's weights for a day, keyed by the credential that read them
 short_desc: Sizes a linked project's nodes from the repository's blob sizes
 uses:
@@ -23,6 +23,9 @@ from django.core.cache import cache
 
 _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 _WEIGHTS_TTL = 24 * 60 * 60
+# Bytes per non-blank line, measured over this repository's 111 source files: global 43.5, median 43.7, p10-p90 27-53.
+# NOTE: the divisor only makes the unit honest — the view normalises weight per view, so it never moves a node's size.
+_BYTES_PER_LINE = 44
 _TREE_URL = "https://api.github.com/repos/{repo}/git/trees/{ref}?recursive=1"
 _IGNORE_URL = "https://api.github.com/repos/{repo}/contents/.seeforce/.c4ignore?ref={ref}"
 _JSON_ACCEPT = "application/vnd.github+json"
@@ -69,7 +72,8 @@ def repository_weights(get, token: str | None, repo: str, ref: str, workspace: d
     if not sizes:
         return None
     kept = keep_source_paths(sizes, patterns=_ignore_patterns(get, token, repo, ref))
-    weights = {k: round(v) for k, v in weigh_workspace(workspace, {p: sizes[p] for p in kept}).items()}
+    byte_weights = weigh_workspace(workspace, {p: sizes[p] for p in kept})
+    weights = {k: round(v / _BYTES_PER_LINE) for k, v in byte_weights.items()}
 
     if key:
         cache.set(key, weights, _WEIGHTS_TTL)

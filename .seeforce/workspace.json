@@ -33,8 +33,8 @@
           {
             "id": "rel-seeforce-github",
             "destinationId": "github",
-            "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view",
-            "short_desc": "signs users in, fetches repos and PRs",
+            "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists a commit's blob sizes to weigh a linked project",
+            "short_desc": "signs in, fetches repos, PRs and blob sizes",
             "tags": "Relationship"
           }
         ],
@@ -81,8 +81,8 @@
               {
                 "id": "rel-seeforce-backend-github",
                 "destinationId": "github",
-                "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view",
-                "short_desc": "signs users in, fetches repos and PRs",
+                "description": "- signs users in with OAuth\n- fetches repo content with installation tokens\n- lists and reads pull requests for the delta view\n- lists a commit's blob sizes to weigh a linked project",
+                "short_desc": "signs in, fetches repos, PRs and blob sizes",
                 "technology": "HTTPS",
                 "tags": "Relationship"
               },
@@ -210,7 +210,7 @@
               {
                 "id": "seeforce-backend-repository-weigher",
                 "name": "Repository Weigher",
-                "description": "- Lists a commit's blobs with their byte sizes from GitHub, in one call\n- Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore\n- Weighs the workspace's elements from those sizes, so a linked project is sized without committing any count\n- Caches a commit's weights for a day, keyed by the credential that read them",
+                "description": "- Lists a commit's blobs with their byte sizes from GitHub, in one call\n- Keeps only the files a scan of the same tree would have read, honouring the repository's own .c4ignore\n- Weighs the workspace's elements from those sizes, converted to lines at the repository's measured byte density\n- Caches a commit's weights for a day, keyed by the credential that read them",
                 "short_desc": "Sizes a linked project's nodes from the repository's blob sizes",
                 "technology": "",
                 "source_file": "backend/apps/graph/weights.py",
@@ -453,7 +453,7 @@
                   {
                     "id": "rel-seeforce-backend-github-import-seeforce-backend-repository-weigher",
                     "destinationId": "seeforce-backend-repository-weigher",
-                    "description": "asks it for the commit's element weights, and carries them in as the bundle's loc member",
+                    "description": "asks it for the commit's weights, since git never carries them",
                     "short_desc": "",
                     "technology": "",
                     "tags": "Relationship"

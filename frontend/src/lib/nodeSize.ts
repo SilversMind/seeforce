@@ -19,8 +19,9 @@ export function nodeBox(data: Record<string, unknown>, base: { width: number; he
 
 /** Tooltip text for a node's weight, or undefined when it has no lines of code. */
 export function locTitle(data: Record<string, unknown>): string | undefined {
+  // NOTE: a linked project's count is bytes divided by a measured density, so it is an estimate, not a scan.
   const loc = data.loc as number | undefined;
-  return loc ? `${loc.toLocaleString()} lines of code` : undefined;
+  return loc ? `~${loc.toLocaleString()} lines of code` : undefined;
 }
 
 /** Stroke width of an edge: thicker for each doubling of its actions, capped at 8. */
