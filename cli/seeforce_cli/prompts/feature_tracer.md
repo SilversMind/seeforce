@@ -43,7 +43,7 @@ key; there is no such field, and a step carrying one fails the load.
 {
   "kind": "action",
   "at": "Project Workspace (Frontend)",
-  "description": "Rejects a URL that is not a repository before anything is sent.",
+  "description": "Resolves the pasted URL into the owner and repository to import.",
   "source_locations": ["frontend/src/pages/ImportPage.tsx:64"]
 }
 ```
@@ -54,20 +54,34 @@ key; there is no such field, and a step carrying one fails the load.
    you the relationships between this feature's components. If the hop you need is not among them,
    stop and add the `uses:` annotation to the code first. Inventing the edge here is the one thing
    that makes the map lie.
-2. **An action only for work the hops cannot imply.** A component that simply passes a request on
-   needs no action of its own. An action that reads as "receives the request" is noise.
-3. **Never two actions in a row at the same component.** Two consecutive actions in one component
+2. **A hop moves information; a component acts.** A hop's fields say what is sent and what comes
+   back — never what either end *does* with it. Any verb of doing (parse, write, mint, render,
+   compute, decide) names work, and work belongs to an `action` at the component that performs it.
+   Write a hop's `description` from the caller, as the ask that crosses; put the result in
+   `comes_back`. The test: name the subject of your verb. If that subject is a component rather
+   than the message, you are writing an action and have put it on the wire.
+3. **A hop to a datastore carries the row, never the decision.** "Mints the user's API token" on an
+   edge to Database credits the database with the minting. The mint is an action at the component
+   that mints; the hop carries the row it reads or writes.
+4. **Trace the happy path.** Steps are the nominal course. A refusal, a 404, a state that does not
+   match is at most a closing clause on `comes_back` — never a step of its own, and never the
+   opening of a description.
+5. **An action only for work the hops cannot imply.** A component that simply passes a request on
+   needs no action of its own, and an action that reads as "receives the request" is noise. But
+   work the receiving component decides, computes or writes is never implied by a hop: folding it
+   into that hop's description is the failure rule 2 exists to catch.
+6. **Never two actions in a row at the same component.** Two consecutive actions in one component
    mean you are describing the inside of that component — that belongs on the view below it.
-4. **Every step reads on its own.** A description never says "then", "as above", or names another
+7. **Every step reads on its own.** A description never says "then", "as above", or names another
    step, path or feature. A reader who lands on step 4 must understand it without reading 1 to 3.
-5. **Every step names its code.** `source_locations` is required and non-empty: `path/to/file.py:42`.
-6. **Never touch a feature that already has a path.** A reviewed path is attested by a commit. If
+8. **Every step names its code.** `source_locations` is required and non-empty: `path/to/file.py:42`.
+9. **Never touch a feature that already has a path.** A reviewed path is attested by a commit. If
    one exists and looks wrong, say so to the user; do not rewrite it.
-7. **Never set `reviewed_at`.** A human attests a path, not you.
-8. **Name components, never describe them.** A description writes `the API Client`, never "the
+10. **Never set `reviewed_at`.** A human attests a path, not you.
+11. **Name components, never describe them.** A description writes `the API Client`, never "the
    client that talks to the backend". If you find yourself writing "the X that Y", X has a C4 name —
    use it. A reader should never have to guess which box a sentence means.
-9. **`components` is the set of the path's endpoints.** Once a path exists, the feature's
+12. **`components` is the set of the path's endpoints.** Once a path exists, the feature's
    `components` list is exactly the components its steps touch, nothing more and nothing less. A
    name in one and not the other is not a style difference: it is a step you forgot, or a component
    the feature never uses.
@@ -103,7 +117,7 @@ the forward hop as `comes_back`:
   "to": "GitHub App Token Manager (Backend)",
   "carries": "the installation id for the repository's owner",
   "comes_back": "a short-lived installation token",
-  "description": "Exchanges the installation for a token that can read the repository.",
+  "description": "Asks for a credential that can read this repository.",
   "source_locations": ["backend/apps/graph/github_app.py:88"]
 }
 ```
