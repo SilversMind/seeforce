@@ -8,7 +8,7 @@ description: |
   - Reads every .seeforce bundle member from the same commit through the Contents API
   - Caches reads pinned to a commit for a day, keyed by token
   - Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write
-  - Asks for the size of every element at that commit, which git does not store, and adds it to the bundle
+  - Asks for the size of every element at that commit, and adds it to the bundle
 short_desc: Imports, re-syncs, and links project architecture from GitHub
 uses:
   - GitHub: "fetches each .seeforce bundle member through the Contents API"

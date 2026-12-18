@@ -420,7 +420,7 @@
               {
                 "id": "seeforce-backend-github-import",
                 "name": "GitHub Import",
-                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write\n- Asks for the size of every element at that commit, which git does not store, and adds it to the bundle",
+                "description": "- Imports, re-syncs and links a project to a GitHub repository\n- Picks the user's installation matching the repo owner, falling back to public access\n- Reads every .seeforce bundle member from the same commit through the Contents API\n- Caches reads pinned to a commit for a day, keyed by token\n- Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write\n- Asks for the size of every element at that commit, and adds it to the bundle",
                 "short_desc": "Imports, re-syncs, and links project architecture from GitHub",
                 "technology": "",
                 "source_file": "backend/apps/graph/views/github_import.py",
