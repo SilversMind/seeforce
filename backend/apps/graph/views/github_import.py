@@ -111,6 +111,11 @@ def _read_member(token: str | None, repo: str, ref: str, member: BundleFile) -> 
         raise ValueError("GitHub App installation token expired or invalid. Reinstall the GitHub App.")
     if resp.status_code == 403:
         # NOTE: an exhausted anonymous quota is also a 403, and blaming permissions sends people hunting in GitHub.
+        if token is None:
+            raise ValueError(
+                "No GitHub App installation is linked to your SeeForce account, so this request "
+                "went out unauthenticated. Connect the GitHub App and try again."
+            )
         if resp.headers.get("x-ratelimit-remaining") == "0":
             raise ValueError(
                 "GitHub's rate limit for this server is exhausted. Log out and back in to "
