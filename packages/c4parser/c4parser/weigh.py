@@ -3,10 +3,10 @@
 name: Workspace Weigher
 container: Annotation Parser
 description: |
-  - Gives each sized file to the elements annotated nearest to it, components before containers
-  - Rolls a container's weight up from its own files plus its components', and a system's from its containers'
-  - Writes the weights onto a workspace's elements as the loc the view sizes nodes by
-short_desc: Weighs a workspace's elements from a path-to-size map
+  - Charges each file's size to the component annotated inside it, or to the closest annotated folder above it
+  - Sums a container's size from its own files plus its components', and a system's from its containers'
+  - Writes each total onto the element as loc, the number the map reads to decide how big to draw it
+short_desc: Turns a file-size list into the size of every element on the map
 """
 
 

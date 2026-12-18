@@ -8,14 +8,14 @@ description: |
   - Reads every .seeforce bundle member from the same commit through the Contents API
   - Caches reads pinned to a commit for a day, keyed by token
   - Hands the decoded bundle to Bundle Ingest, which owns the ProjectMap write
-  - Weighs the commit's tree in place of the weights git never carries, so a linked project is sized
+  - Asks for the size of every element at that commit, which git does not store, and adds it to the bundle
 short_desc: Imports, re-syncs, and links project architecture from GitHub
 uses:
   - GitHub: "fetches each .seeforce bundle member through the Contents API"
     technology: HTTPS
   - GitHub App Token Manager: "Requests the installation token before each Contents API call"
   - Bundle Ingest: "hands it the decoded bundle to create or update the ProjectMap row"
-  - Repository Weigher: "asks it for the commit's weights, since git never carries them"
+  - Repository Weigher: "asks it how big each element is at that commit"
 """
 
 import hashlib

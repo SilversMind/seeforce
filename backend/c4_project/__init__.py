@@ -50,8 +50,8 @@ uses:
       - "signs users in with OAuth"
       - "fetches repo content with installation tokens"
       - "lists and reads pull requests for the delta view"
-      - "lists a commit's blob sizes to weigh a linked project"
-      short_desc: "signs in, fetches repos, PRs and blob sizes"
+      - "lists the size of every file at a commit, to size the map's nodes"
+      short_desc: "signs in, fetches repos, PRs and file sizes"
       technology: HTTPS
     - Annotation Parser: "builds workspace.json on manage.py scan"
 """
