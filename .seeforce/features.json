@@ -29,7 +29,7 @@
                   "to": "Annotation Scanner (Annotation Parser)",
                   "carries": "the repo root and the file extensions to read",
                   "comes_back": "every annotation block found in the source files, and each file's line count",
-                  "description": "Parses the repo's annotation blocks and measures the files holding them.",
+                  "description": "Asks the scanner for every annotation block under the repo root.",
                   "source_locations": [
                     "cli/seeforce_cli/commands/scan.py:57",
                     "cli/seeforce_cli/commands/scan.py:65"
@@ -41,7 +41,7 @@
                   "to": "Workspace Builder (Annotation Parser)",
                   "carries": "the parsed elements, in the order they were found",
                   "comes_back": "the assembled workspace, or a validation error naming the reference that resolves to nothing",
-                  "description": "Resolves the references between the parsed elements into one workspace.",
+                  "description": "Asks the Workspace Builder to assemble the parsed elements into one workspace.",
                   "source_locations": [
                     "cli/seeforce_cli/commands/scan.py:67"
                   ]
@@ -121,7 +121,7 @@
                   "to": "GitHub",
                   "carries": "the installation id, authenticated by a JWT signed with the GitHub App's private key",
                   "comes_back": "an installation access token, cached for fifty minutes",
-                  "description": "Mints the installation token GitHub will accept on the Contents API.",
+                  "description": "Asks GitHub for an installation token the Contents API will accept.",
                   "source_locations": [
                     "backend/apps/graph/github_app.py:61"
                   ]
@@ -143,7 +143,7 @@
                   "from": "GitHub Import (Backend)",
                   "to": "Bundle Ingest (Backend)",
                   "carries": "the decoded bundle, plus the repository and branch it came from",
-                  "description": "Hands the bundle to the single component that writes a project.",
+                  "description": "Hands the bundle to Bundle Ingest, the one component that writes a project.",
                   "source_locations": [
                     "backend/apps/graph/views/github_import.py:156"
                   ]
@@ -153,7 +153,7 @@
                   "from": "Bundle Ingest (Backend)",
                   "to": "Database (Database)",
                   "carries": "the ProjectMap row holding the bundle, its owner and its GitHub origin",
-                  "description": "Creates the project, or updates the one already imported from this repository.",
+                  "description": "Asks the database for the project's row, created on a first import and updated after.",
                   "source_locations": [
                     "backend/apps/graph/bundle.py:137"
                   ]
@@ -294,7 +294,7 @@
                   "to": "API Client (Frontend)",
                   "carries": "the project the owner asked a link for, as a POST once they click Generate share link",
                   "comes_back": "the share token the modal shows as a /share/<token> URL",
-                  "description": "Asks for the project's share token and puts the resulting link in the modal.",
+                  "description": "Asks the API Client for this project's share link.",
                   "source_locations": [
                     "frontend/src/pages/GraphView.tsx:46",
                     "frontend/src/pages/GraphView.tsx:60"
@@ -318,7 +318,7 @@
                   "to": "Database (Database)",
                   "carries": "a ShareToken row holding 32 random url-safe bytes, created only when the project has none",
                   "comes_back": "the token, the one already stored or the one just created",
-                  "description": "Stores one share token per project, so a second generate returns the first link.",
+                  "description": "Asks the database for the project's share token row, created only when it has none.",
                   "source_locations": [
                     "backend/apps/graph/views/sharing.py:48",
                     "backend/apps/graph/views/sharing.py:51"
@@ -335,7 +335,7 @@
                   "to": "API Client (Frontend)",
                   "carries": "the token read out of the /share/:token route",
                   "comes_back": "the shared project's id, name and owner, or an invalid-link error",
-                  "description": "Resolves the token into the project the page is about.",
+                  "description": "Asks the API Client what project the token opens.",
                   "source_locations": [
                     "frontend/src/pages/SharePage.tsx:31",
                     "frontend/src/services/api.ts:443"
@@ -359,7 +359,7 @@
                   "to": "Database (Database)",
                   "carries": "the token, and a ProjectAccess grant when the visitor is signed in and not the owner",
                   "comes_back": "the ShareToken's project",
-                  "description": "Looks the token up, and records a lasting grant for a signed-in visitor.",
+                  "description": "Asks the database for the token's project, and for a grant row when the visitor is signed in.",
                   "source_locations": [
                     "backend/apps/graph/views/sharing.py:67",
                     "backend/apps/graph/views/sharing.py:74"
@@ -406,7 +406,7 @@
                   "to": "Database (Database)",
                   "carries": "the token, to read its project's workspace and every node and edge overlay on it",
                   "comes_back": "the stored workspace and the overlays that rename and relabel it",
-                  "description": "Reads the shared project and the overlays laid over it.",
+                  "description": "Asks the database for the shared project and the overlays laid over it.",
                   "source_locations": [
                     "backend/apps/graph/views/sharing.py:90",
                     "backend/apps/graph/views/sharing.py:108",
@@ -419,7 +419,7 @@
                   "to": "Graph transformer (Backend)",
                   "carries": "the workspace, the overlays and the level asked for",
                   "comes_back": "the React Flow nodes and edges of that level",
-                  "description": "Renders the shared workspace into the graph the visitor receives.",
+                  "description": "Asks the transformer for this level's nodes and edges.",
                   "source_locations": [
                     "backend/apps/graph/views/sharing.py:116"
                   ]
@@ -564,7 +564,7 @@
                   "to": "CLI Token Exchange (Backend)",
                   "carries": "the local callback port and a random state, in the query of the cli/auth/ URL the browser opens",
                   "comes_back": "a redirect to that port carrying the API token and the state echoed back",
-                  "description": "Sends the browser through the login page and back to the waiting CLI.",
+                  "description": "Asks the backend for an API token, naming the port to answer on.",
                   "source_locations": [
                     "cli/seeforce_cli/commands/login.py:102",
                     "backend/c4_project/urls.py:26"
@@ -574,9 +574,9 @@
                   "kind": "hop",
                   "from": "CLI Token Exchange (Backend)",
                   "to": "Database (Database)",
-                  "carries": "the signed-in user, to get or create their auth token row",
-                  "comes_back": "the token key the redirect hands back",
-                  "description": "Mints the signed-in user's API token, or reads the one they already have.",
+                  "carries": "the signed-in user, to get or create their API token row",
+                  "comes_back": "the user's API token",
+                  "description": "Asks the database for this user's API token row.",
                   "source_locations": [
                     "backend/apps/graph/views/cli_auth.py:35"
                   ]
@@ -584,7 +584,7 @@
                 {
                   "kind": "action",
                   "at": "Login Command (SeeForce CLI)",
-                  "description": "Refuses a state that does not match, then saves the API url and token to the user's config.",
+                  "description": "Saves the API url and token to the user's config.",
                   "source_locations": [
                     "cli/seeforce_cli/commands/login.py:120",
                     "cli/seeforce_cli/commands/login.py:123"
