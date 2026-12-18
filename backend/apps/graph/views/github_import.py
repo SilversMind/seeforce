@@ -15,7 +15,7 @@ uses:
     technology: HTTPS
   - GitHub App Token Manager: "Requests the installation token before each Contents API call"
   - Bundle Ingest: "hands it the decoded bundle to create or update the ProjectMap row"
-  - Repository Weigher: "asks it for the commit's element weights, and carries them in as the bundle's loc member"
+  - Repository Weigher: "asks it for the commit's weights, since git never carries them"
 """
 
 import hashlib

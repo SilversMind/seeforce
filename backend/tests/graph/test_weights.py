@@ -1,4 +1,5 @@
 """A linked project is weighed from its repository, never from a committed count."""
+# Sizes below are bytes, picked as multiples of _BYTES_PER_LINE so every expectation reads as the line count it becomes.
 from unittest.mock import MagicMock
 
 from apps.graph.weights import apply_project_weights, repository_weights
@@ -45,21 +46,21 @@ class RepositoryWeightsTest(TestCase):
         cache.clear()
 
     def test_weights_come_from_the_blob_sizes_of_the_files_a_scan_would_read(self):
-        get, calls = _getter(_resp(200, _tree(("api/main.py", 100), ("api/order.py", 400))), *_no_ignore())
+        get, calls = _getter(_resp(200, _tree(("api/main.py", 4400), ("api/order.py", 17600))), *_no_ignore())
         weights = repository_weights(get, "tok", "acme/shop", SHA, WS)
         assert weights == {"s": 500, "s-api": 500, "s-api-order": 400}
         assert "git/trees" in calls[0]
 
     def test_a_file_the_scan_would_skip_is_not_weighed(self):
         get, _ = _getter(
-            _resp(200, _tree(("api/order.py", 400), ("node_modules/x.js", 9000), ("README.md", 500))),
+            _resp(200, _tree(("api/order.py", 17600), ("node_modules/x.js", 9000), ("README.md", 500))),
             *_no_ignore(),
         )
         assert repository_weights(get, "tok", "acme/shop", SHA, WS)["s"] == 400
 
     def test_the_repositorys_own_c4ignore_is_honoured(self):
         get, _ = _getter(
-            _resp(200, _tree(("api/order.py", 400), ("api/generated/big.py", 9000))),
+            _resp(200, _tree(("api/order.py", 17600), ("api/generated/big.py", 9000))),
             _resp(200, text="api/generated/\n"),
         )
         assert repository_weights(get, "tok", "acme/shop", SHA, WS)["s"] == 400
@@ -69,7 +70,7 @@ class RepositoryWeightsTest(TestCase):
         assert repository_weights(get, "tok", "acme/shop", SHA, WS) is None
 
     def test_a_commit_is_weighed_once_and_then_served_from_the_cache(self):
-        get, calls = _getter(_resp(200, _tree(("api/order.py", 400))), *_no_ignore())
+        get, calls = _getter(_resp(200, _tree(("api/order.py", 17600))), *_no_ignore())
         first = repository_weights(get, "tok", "acme/shop", SHA, WS)
         again = repository_weights(get, "tok", "acme/shop", SHA, WS)
         assert first == again
@@ -77,8 +78,8 @@ class RepositoryWeightsTest(TestCase):
 
     def test_a_moving_ref_is_never_cached_because_it_moves(self):
         get, _ = _getter(
-            _resp(200, _tree(("api/order.py", 400))), *_no_ignore(),
-            _resp(200, _tree(("api/order.py", 800))), *_no_ignore(),
+            _resp(200, _tree(("api/order.py", 17600))), *_no_ignore(),
+            _resp(200, _tree(("api/order.py", 35200))), *_no_ignore(),
         )
         assert repository_weights(get, "tok", "acme/shop", "main", WS)["s"] == 400
         assert repository_weights(get, "tok", "acme/shop", "main", WS)["s"] == 800
