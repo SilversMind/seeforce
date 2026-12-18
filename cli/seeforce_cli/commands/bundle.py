@@ -4,10 +4,13 @@ name: Bundle Command
 container: SeeForce CLI
 description: |
   - Runs `seeforce bundle` over a scanned repo
-  - Writes the .seeforce.zip the upload screen expects, holding only the contract's members
+  - Writes the .seeforce.zip the upload screen expects, holding only workspace.json, features.json and project.json
   - Refuses without .seeforce/workspace.json, telling you to scan first
-  - Reports the optional members it left out, the feature catalogue included
+  - Reports which of the two optional files it left out, the feature catalogue included
 short_desc: Packs .seeforce/ into the zip the upload screen expects
+uses:
+- Backend/Bundle Ingest: "writes the .seeforce.zip it reads: workspace.json, plus features.json and project.json when scanned"
+  technology: zip
 """
 import zipfile
 from pathlib import Path
