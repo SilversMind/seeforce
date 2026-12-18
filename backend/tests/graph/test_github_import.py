@@ -130,6 +130,15 @@ class ImportFromGitHubTest(TestCase):
         self.assertNotIn("Authorization", mock_get.call_args.kwargs["headers"])
 
     @patch("apps.graph.views.github_import.http_requests.get")
+    def test_no_installation_says_so_instead_of_blaming_permissions(self, mock_get):
+        # No installation row at all, so the read went out anonymous; a 403 here
+        # is not a permission the user can grant on a repo they already own.
+        mock_get.return_value = _mock_github_403()
+        resp = self._post({"repo": "owner/repo"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("No GitHub App installation is linked", resp.json()["error"])
+
+    @patch("apps.graph.views.github_import.http_requests.get")
     def test_installation_not_covering_repo_falls_back_to_unauthenticated(self, mock_get):
         # Installation exists but for a different account than this repo's
         # owner — first (authenticated) call 404s, retry unauthenticated succeeds.
