@@ -326,7 +326,7 @@
               {
                 "id": "seeforce-backend-delta-view-api",
                 "name": "Delta View API",
-                "description": "- Lists the linked repository's open pull requests\n- Fetches workspace.json from GitHub at the pull request's base and head commits\n- Compares the two snapshots\n- Returns the decorated C1/C2/C3 view of that comparison\n- Reads the repository with the requesting user's own installation token\n- Caches each commit's workspace.json in memory for a day, keyed by token",
+                "description": "- Lists the linked repository's open pull requests\n- Fetches workspace.json from GitHub at the pull request's merge base and head commits\n- Compares the two snapshots\n- Returns the decorated C1/C2/C3 view of that comparison\n- Reads the repository with the requesting user's own installation token\n- Caches each commit's workspace.json in memory for a day, keyed by token",
                 "short_desc": "Serves open pull requests and the decorated delta view",
                 "technology": "Django REST Framework",
                 "source_file": "backend/apps/graph/views/delta.py",
@@ -343,7 +343,7 @@
                   {
                     "id": "rel-seeforce-backend-delta-view-api-github",
                     "destinationId": "github",
-                    "description": "- lists the repository's open pull requests\n- reads one pull request by number",
+                    "description": "- lists the repository's open pull requests\n- reads one pull request by number\n- resolves the commit a pull request's branch forked from",
                     "short_desc": "lists and reads pull requests",
                     "technology": "HTTPS",
                     "tags": "Relationship"

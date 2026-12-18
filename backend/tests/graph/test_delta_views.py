@@ -139,10 +139,32 @@ class DeltaViewTest(TestCase):
             self.client.get(f"/api/graph/{self.pm.id}/delta/view/C2/?pr=42")
         assert [c.args[0] for c in listed.call_args_list] == [
             "https://api.github.com/repos/acme/shop/pulls/42",
+            "https://api.github.com/repos/acme/shop/compare/base1...head1",
             # Each side is weighed from its own commit's tree, since no weight is committed (docs/adr/0004).
             "https://api.github.com/repos/acme/shop/git/trees/base1?recursive=1",
             "https://api.github.com/repos/acme/shop/git/trees/head1?recursive=1",
         ]
+
+    def test_the_comparison_starts_at_the_merge_base_not_the_moved_base_tip(self):
+        compared = _resp(200, {"merge_base_commit": {"sha": "forked1"}})
+        token = patch("apps.graph.views.delta._github_token", return_value="tok")
+        # NOTE: 500, not 404, answers each side's tree read — a 404 would trigger the anonymous retry and eat a second response.
+        listing = patch("apps.graph.views.delta._get_contents",
+                        side_effect=[_resp(200, OPEN_PULL), compared, _resp(500), _resp(500)])
+        reads = patch("apps.graph.views.github_import._get_contents",
+                      side_effect=[_resp(200, BASE_WS), _resp(200, HEAD_WS)])
+        with token, listing, reads as read:
+            res = self.client.get(f"/api/graph/{self.pm.id}/delta/view/C2/?pr=42")
+        assert res.status_code == 200, res.json()
+        assert res.json()["comparison"]["base_sha"] == "forked1"
+        assert read.call_args_list[0].args[0].endswith("?ref=forked1")
+
+    def test_a_pull_request_with_no_readable_merge_base_keeps_the_recorded_tip(self):
+        token, listing, reads = self._patch(_resp(200, OPEN_PULL), _resp(200, BASE_WS), _resp(200, HEAD_WS))
+        with token, listing, reads:
+            res = self.client.get(f"/api/graph/{self.pm.id}/delta/view/C2/?pr=42")
+        assert res.status_code == 200, res.json()
+        assert res.json()["comparison"]["base_sha"] == "base1"
 
     def test_each_side_is_sized_from_its_own_commit(self):
         tree = {"tree": [
@@ -151,9 +173,10 @@ class DeltaViewTest(TestCase):
         ]}
         ignore = _resp(200)
         ignore.text = ""
+        merge_base = _resp(200, {"merge_base_commit": {"sha": "base1"}})
         token = patch("apps.graph.views.delta._github_token", return_value="tok")
         listing = patch("apps.graph.views.delta._get_contents", side_effect=[
-            _resp(200, OPEN_PULL), _resp(200, tree), ignore, _resp(200, tree), ignore,
+            _resp(200, OPEN_PULL), merge_base, _resp(200, tree), ignore, _resp(200, tree), ignore,
         ])
         reads = patch("apps.graph.views.github_import._get_contents",
                       side_effect=[_resp(200, BASE_WS), _resp(200, HEAD_WS)])
